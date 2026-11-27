@@ -110,7 +110,7 @@ export default function GrammarExercise({ exercise, userName, onComplete }) {
     <div className="bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 rounded-xl p-3 flex items-start gap-2">
       <CheckCircle size={16} className="text-amber-600 shrink-0 mt-0.5" />
       <p className="text-sm text-amber-800 dark:text-amber-200">
-        Du setzt eine Übung fort. Deine Auswahl ist wiederhergestellt.
+        Continúas un ejercicio anterior — tu selección está restaurada. (Du setzt eine Übung fort.)
         <button
           type="button"
           onClick={() => {
@@ -121,7 +121,7 @@ export default function GrammarExercise({ exercise, userName, onComplete }) {
           }}
           className="ml-2 underline font-semibold hover:text-amber-900"
         >
-          Von vorn beginnen
+          Empezar de nuevo (Von vorn beginnen)
         </button>
       </p>
     </div>
@@ -151,7 +151,7 @@ export default function GrammarExercise({ exercise, userName, onComplete }) {
 
         {!submitted && (
           <Button onClick={handleSubmit} variant="primary" className="w-full">
-            Überprüfen
+            Comprobar (Überprüfen)
           </Button>
         )}
 
@@ -159,7 +159,7 @@ export default function GrammarExercise({ exercise, userName, onComplete }) {
           <>
             <FeedbackBlock correct={isCorrect} explanation={exercise.explanation} answer={exercise.answer} userName={userName} />
             <Button onClick={handleContinue} variant="primary" className="w-full">
-              Weiter →
+              Siguiente (Weiter) →
             </Button>
           </>
         )}
@@ -204,7 +204,7 @@ export default function GrammarExercise({ exercise, userName, onComplete }) {
 
       {!submitted && (
         <Button onClick={handleSubmit} disabled={!selected} variant="primary" className="w-full">
-          Antwort überprüfen
+          Comprobar respuesta (Antwort überprüfen)
         </Button>
       )}
 
@@ -218,7 +218,7 @@ export default function GrammarExercise({ exercise, userName, onComplete }) {
               userName={userName}
             />
             <Button onClick={handleContinue} variant="primary" className="w-full">
-              Weiter →
+              Siguiente (Weiter) →
             </Button>
           </>
         )}
@@ -242,8 +242,8 @@ function FeedbackBlock({ correct, explanation, answer, userName }) {
         <div>
           <p className={`font-bold mb-1 ${correct ? 'text-green-700 dark:text-green-300' : 'text-red-700 dark:text-red-300'}`}>
             {correct
-              ? `Sehr gut, ${userName}!`
-              : `Fast, ${userName}. Die richtige Antwort ist "${answer}"`
+              ? `¡Muy bien, ${userName}! (Sehr gut!)`
+              : `Casi, ${userName}. La respuesta correcta es "${answer}" (Fast — die richtige Antwort ist…)`
             }
           </p>
           <p className="text-sm text-gray-600 dark:text-gray-300">{explanation}</p>

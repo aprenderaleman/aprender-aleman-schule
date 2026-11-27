@@ -39,7 +39,7 @@ export default function SpeakingExercise({ exercise, userName, userLevel, onComp
 
   const startRecording = useCallback(() => {
     if (!speechSupported) {
-      setError('Dein Browser unterstützt keine Spracherkennung. Nutze bitte Chrome, Edge oder Safari.')
+      setError('Tu navegador no admite reconocimiento de voz. Usa Chrome, Edge o Safari. (Dein Browser unterstützt keine Spracherkennung.)')
       return
     }
     setError(null)
@@ -81,7 +81,7 @@ export default function SpeakingExercise({ exercise, userName, userLevel, onComp
   // aprieta "Weiter" (asi lee sus fallos primero).
   const submitRecording = useCallback(async () => {
     if (!transcript || transcript.trim().length < 3) {
-      setError('Keine Sprache erkannt. Bitte sprich deutlicher und versuche es erneut.')
+      setError('No se detectó voz. Habla más claro e intenta de nuevo. (Keine Sprache erkannt.)')
       return
     }
     setError(null)
@@ -111,7 +111,7 @@ export default function SpeakingExercise({ exercise, userName, userLevel, onComp
       setPhase('done')
     } catch (err) {
       console.error('Speaking submit error:', err)
-      setError('Die Bewertung konnte nicht geladen werden. Versuche es erneut — deine Aufnahme ist gespeichert.')
+      setError('No se pudo cargar la corrección. Intenta otra vez — tu grabación está guardada. (Die Bewertung konnte nicht geladen werden.)')
       setPhase('recorded') // volver al estado con boton "Bewerten" activo
     }
   }, [transcript, exercise, recordingTime])
@@ -131,9 +131,9 @@ export default function SpeakingExercise({ exercise, userName, userLevel, onComp
         <div className="flex items-start gap-3">
           <BookOpen size={20} className="text-teal-500 mt-0.5 shrink-0" />
           <div>
-            <p className="font-semibold text-gray-800 dark:text-gray-100 mb-2">Sprechaufgabe</p>
+            <p className="font-semibold text-gray-800 dark:text-gray-100 mb-2">Tarea oral (Sprechaufgabe)</p>
             <p className="text-gray-600 dark:text-gray-300 text-sm leading-relaxed">{exercise.prompt}</p>
-            <p className="text-xs text-teal-500 font-semibold mt-2">Mindestens {minSeconds} Sekunden sprechen</p>
+            <p className="text-xs text-teal-500 font-semibold mt-2">Habla mínimo {minSeconds} segundos (Mindestens {minSeconds} Sekunden)</p>
           </div>
         </div>
       </div>
@@ -143,7 +143,7 @@ export default function SpeakingExercise({ exercise, userName, userLevel, onComp
         <div className="bg-yellow-50 dark:bg-yellow-900/20 rounded-xl p-4 border border-yellow-200 dark:border-yellow-800">
           <div className="flex items-center gap-2 mb-2">
             <Lightbulb size={16} className="text-yellow-500" />
-            <span className="text-xs font-bold text-yellow-700 dark:text-yellow-300 uppercase">Nützliche Ausdrücke</span>
+            <span className="text-xs font-bold text-yellow-700 dark:text-yellow-300 uppercase">Expresiones útiles (Nützliche Ausdrücke)</span>
           </div>
           <div className="flex flex-wrap gap-2">
             {exercise.hints.map((hint, i) => (
@@ -171,7 +171,7 @@ export default function SpeakingExercise({ exercise, userName, userLevel, onComp
             {phase === 'recording' && (
               <div className="flex items-center gap-2 text-sm text-red-500">
                 <span className="w-2.5 h-2.5 rounded-full bg-red-500 animate-pulse" />
-                Aufnahme läuft...
+                Grabando... (Aufnahme läuft)
               </div>
             )}
 
@@ -197,7 +197,7 @@ export default function SpeakingExercise({ exercise, userName, userLevel, onComp
                 <button
                   onClick={startRecording}
                   className="flex items-center justify-center w-16 h-16 rounded-full bg-gradient-to-br from-teal-500 to-cyan-500 text-white hover:shadow-lg hover:scale-105 transition-all duration-200"
-                  aria-label="Aufnahme starten"
+                  aria-label="Comenzar grabación (Aufnahme starten)"
                 >
                   <Mic className="w-7 h-7" />
                 </button>
@@ -207,7 +207,7 @@ export default function SpeakingExercise({ exercise, userName, userLevel, onComp
                 <button
                   onClick={stopRecording}
                   className="flex items-center justify-center w-16 h-16 rounded-full bg-red-500 text-white animate-pulse hover:bg-red-600 transition-all duration-200"
-                  aria-label="Aufnahme stoppen"
+                  aria-label="Detener grabación (Aufnahme stoppen)"
                 >
                   <Square className="w-6 h-6" />
                 </button>
@@ -220,7 +220,7 @@ export default function SpeakingExercise({ exercise, userName, userLevel, onComp
                     className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-600 transition-colors text-sm font-medium"
                   >
                     <RotateCcw size={16} />
-                    Nochmal aufnehmen
+                    Volver a grabar (Nochmal aufnehmen)
                   </button>
                   <Button onClick={submitRecording} variant="primary" className="flex items-center gap-2">
                     <Play size={16} />
@@ -233,7 +233,7 @@ export default function SpeakingExercise({ exercise, userName, userLevel, onComp
             {/* Live transcript while recording */}
             {phase === 'recording' && interim && (
               <div className="w-full max-w-md mt-2 rounded-xl bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 p-3">
-                <p className="text-xs text-gray-400 mb-1">Erkanntes bisher</p>
+                <p className="text-xs text-gray-400 mb-1">Reconocido hasta ahora (Erkanntes bisher)</p>
                 <p className="text-sm text-gray-700 dark:text-gray-200 italic">„{interim}"</p>
               </div>
             )}
@@ -242,8 +242,8 @@ export default function SpeakingExercise({ exercise, userName, userLevel, onComp
             {phase === 'idle' && (
               <p className="text-xs text-gray-400 text-center">
                 {speechSupported
-                  ? 'Drücke den Mikrofon-Button und sprich auf Deutsch'
-                  : 'Dein Browser unterstützt keine Spracherkennung. Nutze bitte Chrome, Edge oder Safari.'}
+                  ? 'Pulsa el micrófono y habla en alemán (Mikrofon drücken)'
+                  : 'Tu navegador no admite reconocimiento de voz. Usa Chrome, Edge o Safari. (Dein Browser unterstützt keine Spracherkennung.)'}
               </p>
             )}
           </div>
@@ -252,7 +252,7 @@ export default function SpeakingExercise({ exercise, userName, userLevel, onComp
 
       {phase === 'grading' && (
         <div className="flex flex-col items-center gap-3 py-6">
-          <LoadingSpinner message="Der Lehrer bewertet deine Antwort..." />
+          <LoadingSpinner message="El profesor está evaluando tu respuesta... (Der Lehrer bewertet)" />
         </div>
       )}
 
@@ -267,7 +267,7 @@ export default function SpeakingExercise({ exercise, userName, userLevel, onComp
       {/* Transcript */}
       {transcript && (
         <div className="bg-gray-50 dark:bg-gray-800 rounded-xl p-4 border border-gray-200 dark:border-gray-700">
-          <p className="text-xs font-bold text-gray-500 dark:text-gray-400 uppercase mb-2">Dein Transkript</p>
+          <p className="text-xs font-bold text-gray-500 dark:text-gray-400 uppercase mb-2">Tu transcripción (Dein Transkript)</p>
           <p className="text-sm text-gray-700 dark:text-gray-200 leading-relaxed italic">„{transcript}"</p>
         </div>
       )}
@@ -304,7 +304,7 @@ export default function SpeakingExercise({ exercise, userName, userLevel, onComp
             {feedback.pronunciation_tips && feedback.pronunciation_tips.length > 0 && (
               <div className="bg-teal-50 dark:bg-teal-900/20 rounded-xl p-4 border border-teal-200 dark:border-teal-800">
                 <p className="font-bold text-teal-700 dark:text-teal-300 mb-3 flex items-center gap-2">
-                  <Mic size={16} /> Aussprache-Tipps
+                  <Mic size={16} /> Consejos de pronunciación (Aussprache-Tipps)
                 </p>
                 <div className="space-y-2">
                   {feedback.pronunciation_tips.map((tip, i) => (
@@ -362,7 +362,7 @@ export default function SpeakingExercise({ exercise, userName, userLevel, onComp
             {feedback.fluency_feedback && (
               <div className="bg-violet-50 dark:bg-violet-900/20 rounded-xl p-4 border border-violet-200 dark:border-violet-800">
                 <p className="font-bold text-violet-700 dark:text-violet-300 mb-2 flex items-center gap-2">
-                  <CheckCircle size={16} /> Sprachfluss
+                  <CheckCircle size={16} /> Fluidez (Sprachfluss)
                 </p>
                 <p className="text-sm text-gray-600 dark:text-gray-300 leading-relaxed">{feedback.fluency_feedback}</p>
               </div>
@@ -371,19 +371,19 @@ export default function SpeakingExercise({ exercise, userName, userLevel, onComp
             {feedback.model_answer && (
               <details className="bg-indigo-50 dark:bg-indigo-900/20 rounded-xl p-4 border border-indigo-200 dark:border-indigo-800">
                 <summary className="font-bold text-indigo-700 dark:text-indigo-300 flex items-center gap-2 cursor-pointer">
-                  <BookOpen size={16} /> Musterantwort — so könnte es klingen
+                  <BookOpen size={16} /> Respuesta modelo — así podría sonar (Musterantwort)
                 </summary>
                 <p className="mt-3 text-sm text-gray-700 dark:text-gray-200 leading-relaxed whitespace-pre-line italic border-l-2 border-indigo-300 dark:border-indigo-700 pl-3">
                   {feedback.model_answer}
                 </p>
                 <p className="mt-2 text-xs text-indigo-600/70 dark:text-indigo-300/70">
-                  Lies es laut vor und vergleiche Rhythmus und Formulierungen mit deinem Transkript.
+                  Léelo en voz alta y compara el ritmo y las frases con tu transcripción.
                 </p>
               </details>
             )}
 
             <Button onClick={handleContinue} variant="primary" className="w-full">
-              Weiter
+              Siguiente (Weiter)
             </Button>
           </motion.div>
         )}

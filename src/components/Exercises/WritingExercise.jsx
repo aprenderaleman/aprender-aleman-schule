@@ -87,7 +87,7 @@ export default function WritingExercise({ exercise, userName, userLevel, onCompl
       // Marcamos el draft como "fallido" para que al volver reintentemos auto.
       autoRetryRef.current = new Date().toISOString()
       saveDraft(exercise.id, { text, failedAt: autoRetryRef.current })
-      setError('Die Bewertung konnte nicht geladen werden. Dein Text ist auf diesem Gerät gespeichert — versuche es erneut oder komm später zurück.')
+      setError('No se pudo cargar la corrección. Tu texto está guardado en este dispositivo — intenta otra vez o vuelve más tarde. (Die Bewertung konnte nicht geladen werden.)')
     }
     setLoading(false)
   }, [text, userName, userLevel, exercise])
@@ -122,9 +122,9 @@ export default function WritingExercise({ exercise, userName, userLevel, onCompl
         <div className="flex items-start gap-3">
           <BookOpen size={20} className="text-pink-500 mt-0.5 shrink-0" />
           <div>
-            <p className="font-semibold text-gray-800 dark:text-gray-100 mb-2">Schreibaufgabe</p>
+            <p className="font-semibold text-gray-800 dark:text-gray-100 mb-2">Tarea de escritura (Schreibaufgabe)</p>
             <p className="text-gray-600 dark:text-gray-300 text-sm leading-relaxed">{exercise.prompt}</p>
-            <p className="text-xs text-pink-500 font-semibold mt-2">Mindestens {exercise.minWords} Wörter</p>
+            <p className="text-xs text-pink-500 font-semibold mt-2">Mínimo {exercise.minWords} palabras (Mindestens {exercise.minWords} Wörter)</p>
           </div>
         </div>
       </div>
@@ -133,7 +133,7 @@ export default function WritingExercise({ exercise, userName, userLevel, onCompl
         <div className="bg-yellow-50 dark:bg-yellow-900/20 rounded-xl p-4 border border-yellow-200 dark:border-yellow-800">
           <div className="flex items-center gap-2 mb-2">
             <Lightbulb size={16} className="text-yellow-500" />
-            <span className="text-xs font-bold text-yellow-700 dark:text-yellow-300 uppercase">Nützliche Ausdrücke</span>
+            <span className="text-xs font-bold text-yellow-700 dark:text-yellow-300 uppercase">Expresiones útiles (Nützliche Ausdrücke)</span>
           </div>
           <div className="flex flex-wrap gap-2">
             {exercise.hints.map((hint, i) => (
@@ -159,16 +159,16 @@ export default function WritingExercise({ exercise, userName, userLevel, onCompl
             if (restored) setRestored(false)
           }}
           disabled={submitted || loading}
-          placeholder="Schreibe deinen Text hier auf Deutsch..."
+          placeholder="Escribe tu texto aquí en alemán... (Schreibe auf Deutsch)"
           aria-label="Schreibbereich auf Deutsch"
           rows={8}
           className="w-full px-4 py-3 border-2 border-gray-200 dark:border-gray-600 rounded-xl focus:border-pink-400 outline-none transition-colors bg-white dark:bg-gray-700 text-gray-800 dark:text-gray-100 placeholder-gray-400 resize-y text-sm leading-relaxed disabled:opacity-70"
         />
         <div className="flex justify-between items-center mt-1 px-1">
           <span className={`text-xs font-medium ${meetsMinimum ? 'text-green-600' : 'text-gray-400'}`}>
-            {wordCount} / {exercise.minWords} Wörter
+            {wordCount} / {exercise.minWords} palabras
           </span>
-          {meetsMinimum && <span className="text-xs text-green-500 font-semibold">Bereit zum Senden</span>}
+          {meetsMinimum && <span className="text-xs text-green-500 font-semibold">Listo para enviar (Bereit zum Senden)</span>}
         </div>
       </div>
 
@@ -178,7 +178,7 @@ export default function WritingExercise({ exercise, userName, userLevel, onCompl
         <div className="bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 rounded-xl p-3 flex items-start gap-2">
           <CheckCircle size={16} className="text-amber-600 shrink-0 mt-0.5" />
           <p className="text-sm text-amber-800 dark:text-amber-200">
-            Dein Entwurf wurde wiederhergestellt. Du kannst weitermachen oder den Text ändern.
+            Tu borrador fue restaurado — puedes continuar o modificar el texto. (Dein Entwurf wurde wiederhergestellt.)
             <button
               type="button"
               onClick={() => { setText(''); setRestored(false); clearDraft(exercise.id); autoRetryRef.current = null }}
@@ -192,7 +192,7 @@ export default function WritingExercise({ exercise, userName, userLevel, onCompl
 
       {loading && (
         <div className="flex flex-col items-center gap-3 py-6">
-          <LoadingSpinner message="Der Lehrer korrigiert deine Antwort..." />
+          <LoadingSpinner message="El profesor está corrigiendo tu respuesta... (Der Lehrer korrigiert)" />
         </div>
       )}
 
@@ -203,14 +203,14 @@ export default function WritingExercise({ exercise, userName, userLevel, onCompl
             <p className="text-sm text-red-700 dark:text-red-300">{error}</p>
           </div>
           <Button onClick={runEval} variant="primary" className="w-full">
-            Erneut prüfen
+            Intentar de nuevo (Erneut prüfen)
           </Button>
         </div>
       )}
 
       {!submitted && !loading && !error && (
         <Button onClick={runEval} disabled={!meetsMinimum} variant="primary" className="w-full">
-          Zur KI-Bewertung senden
+          Enviar para corrección con IA (Zur KI-Bewertung senden)
         </Button>
       )}
 
@@ -223,7 +223,7 @@ export default function WritingExercise({ exercise, userName, userLevel, onCompl
           >
 
             <div className="bg-gradient-to-r from-orange-500 to-orange-600 rounded-2xl p-5 text-white text-center">
-              <p className="text-sm font-semibold opacity-90 mb-1">Deine Punktzahl</p>
+              <p className="text-sm font-semibold opacity-90 mb-1">Tu puntuación (Deine Punktzahl)</p>
               <p className="text-5xl font-extrabold">
                 {feedback.score}
                 <span className="text-2xl opacity-70">/10</span>
@@ -234,7 +234,7 @@ export default function WritingExercise({ exercise, userName, userLevel, onCompl
             {feedback.positive_aspects && (
               <div className="bg-emerald-50 dark:bg-emerald-900/20 rounded-xl p-4 border border-emerald-200 dark:border-emerald-800">
                 <p className="font-bold text-emerald-700 dark:text-emerald-300 mb-2 flex items-center gap-2">
-                  <ThumbsUp size={16} /> Das hast du gut gemacht
+                  <ThumbsUp size={16} /> Esto lo hiciste bien (Das hast du gut gemacht)
                 </p>
                 <p className="text-sm text-gray-600 dark:text-gray-300 leading-relaxed">{feedback.positive_aspects}</p>
               </div>
@@ -243,7 +243,7 @@ export default function WritingExercise({ exercise, userName, userLevel, onCompl
             {feedback.grammar_errors && feedback.grammar_errors.length > 0 && (
               <div className="bg-red-50 dark:bg-red-900/20 rounded-xl p-4 border border-red-200 dark:border-red-800">
                 <p className="font-bold text-red-700 dark:text-red-300 mb-3 flex items-center gap-2">
-                  <AlertCircle size={16} /> Grammatikfehler
+                  <AlertCircle size={16} /> Errores de gramática (Grammatikfehler)
                 </p>
                 <div className="space-y-3">
                   {feedback.grammar_errors.map((e, i) => (
@@ -263,7 +263,7 @@ export default function WritingExercise({ exercise, userName, userLevel, onCompl
             {feedback.vocabulary_suggestions && feedback.vocabulary_suggestions.length > 0 && (
               <div className="bg-blue-50 dark:bg-blue-900/20 rounded-xl p-4 border border-blue-200 dark:border-blue-800">
                 <p className="font-bold text-blue-700 dark:text-blue-300 mb-3 flex items-center gap-2">
-                  <Star size={16} /> Wortschatz verbessern
+                  <Star size={16} /> Mejorar vocabulario (Wortschatz verbessern)
                 </p>
                 <div className="space-y-3">
                   {feedback.vocabulary_suggestions.map((s, i) => (
@@ -283,7 +283,7 @@ export default function WritingExercise({ exercise, userName, userLevel, onCompl
             {feedback.structure_feedback && (
               <div className="bg-violet-50 dark:bg-violet-900/20 rounded-xl p-4 border border-violet-200 dark:border-violet-800">
                 <p className="font-bold text-violet-700 dark:text-violet-300 mb-2 flex items-center gap-2">
-                  <CheckCircle size={16} /> Textstruktur
+                  <CheckCircle size={16} /> Estructura del texto (Textstruktur)
                 </p>
                 <p className="text-sm text-gray-600 dark:text-gray-300 leading-relaxed">{feedback.structure_feedback}</p>
               </div>
@@ -292,19 +292,19 @@ export default function WritingExercise({ exercise, userName, userLevel, onCompl
             {feedback.model_answer && (
               <details className="bg-indigo-50 dark:bg-indigo-900/20 rounded-xl p-4 border border-indigo-200 dark:border-indigo-800">
                 <summary className="font-bold text-indigo-700 dark:text-indigo-300 flex items-center gap-2 cursor-pointer">
-                  <BookOpen size={16} /> Musterantwort — so könnte es aussehen
+                  <BookOpen size={16} /> Respuesta modelo — así podría quedar (Musterantwort)
                 </summary>
                 <p className="mt-3 text-sm text-gray-700 dark:text-gray-200 leading-relaxed whitespace-pre-line italic border-l-2 border-indigo-300 dark:border-indigo-700 pl-3">
                   {feedback.model_answer}
                 </p>
                 <p className="mt-2 text-xs text-indigo-600/70 dark:text-indigo-300/70">
-                  Vergleiche deinen Text damit — nicht abschreiben, sondern Ideen und Strukturen lernen.
+                  Compara tu texto — no es para copiar, sino para aprender ideas y estructuras.
                 </p>
               </details>
             )}
 
             <Button onClick={handleContinue} variant="primary" className="w-full">
-              Weiter
+              Siguiente (Weiter)
             </Button>
 
           </motion.div>

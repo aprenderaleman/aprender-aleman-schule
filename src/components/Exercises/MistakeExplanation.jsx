@@ -74,7 +74,7 @@ export default function MistakeExplanation({
           {state === 'loading' ? (
             <p className="text-xs text-amber-700 dark:text-amber-300 flex items-center gap-1.5">
               <Loader2 size={12} className="animate-spin" />
-              Erklärung wird vorbereitet …
+              Preparando la explicación... (Erklärung wird vorbereitet)
             </p>
           ) : (
             <p className="text-sm text-amber-900 dark:text-amber-100 leading-relaxed whitespace-pre-wrap">

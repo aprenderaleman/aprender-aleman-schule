@@ -94,7 +94,7 @@ export default function ReadingExercise({ exercise, userName, onComplete }) {
       <div className="bg-gradient-to-br from-blue-50 to-indigo-50 dark:from-blue-900/20 dark:to-indigo-900/20 rounded-2xl p-5 border border-blue-200 dark:border-blue-800">
         <div className="flex items-center gap-2 mb-3">
           <BookOpen size={18} className="text-blue-500" />
-          <span className="text-sm font-semibold text-blue-600 dark:text-blue-400">Deutscher Text — Tippe auf ein Wort, um die Übersetzung zu sehen</span>
+          <span className="text-sm font-semibold text-blue-600 dark:text-blue-400">Texto en alemán — toca una palabra para ver la traducción (Tippe auf ein Wort)</span>
         </div>
         <p className="text-gray-800 dark:text-gray-100 leading-relaxed text-base prose-comfy">
           {exercise.text.split(' ').map((word, i) => (
@@ -146,13 +146,13 @@ export default function ReadingExercise({ exercise, userName, onComplete }) {
         <div className="bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 rounded-xl p-3 flex items-start gap-2">
           <CheckCircle size={16} className="text-amber-600 shrink-0 mt-0.5" />
           <p className="text-sm text-amber-800 dark:text-amber-200">
-            Du setzt eine Übung fort. Deine bisherigen Antworten sind wiederhergestellt.
+            Continúas un ejercicio anterior — tus respuestas están restauradas. (Du setzt eine Übung fort.)
             <button
               type="button"
               onClick={() => { setAnswers({}); setRestored(false); clearDraft(exercise.id) }}
               className="ml-2 underline font-semibold hover:text-amber-900"
             >
-              Von vorn beginnen
+              Empezar de nuevo (Von vorn beginnen)
             </button>
           </p>
         </div>
@@ -194,7 +194,7 @@ export default function ReadingExercise({ exercise, userName, onComplete }) {
             {submitted && (
               <>
                 <p className={`mt-2 text-xs font-semibold flex items-center gap-1 ${answers[qi] === q.answer ? 'text-green-600' : 'text-red-500'}`}>
-                  {answers[qi] === q.answer ? <><CheckCircle size={14} /> Richtig!</> : <><XCircle size={14} /> Richtig: {q.answer}</>}
+                  {answers[qi] === q.answer ? <><CheckCircle size={14} /> ¡Correcto! (Richtig)</> : <><XCircle size={14} /> Respuesta correcta: {q.answer}</>}
                 </p>
                 {answers[qi] && answers[qi] !== q.answer && (
                   <MistakeExplanation
@@ -215,11 +215,11 @@ export default function ReadingExercise({ exercise, userName, onComplete }) {
 
       {!submitted ? (
         <Button onClick={handleSubmit} disabled={!allAnswered} variant="primary" className="w-full">
-          Antworten absenden
+          Enviar respuestas (Antworten absenden)
         </Button>
       ) : (
         <Button onClick={handleContinue} variant="primary" className="w-full">
-          Weiter zur Auswertung →
+          Ver resultado (Weiter zur Auswertung) →
         </Button>
       )}
     </div>

@@ -46,7 +46,7 @@ export default function ListeningExercise({ exercise, userName, onComplete }) {
   // Fallback to speechSynthesis if audio file fails
   const speakFallback = useCallback(() => {
     if (!('speechSynthesis' in window)) {
-      alert('Dein Browser unterstützt keine Sprachsynthese. Lies das Transkript.')
+      alert('Tu navegador no soporta síntesis de voz. Lee la transcripción abajo. (Dein Browser unterstützt keine Sprachsynthese.)')
       setShowTranscript(true)
       return
     }
@@ -151,7 +151,7 @@ export default function ListeningExercise({ exercise, userName, onComplete }) {
       {/* Audio player */}
       <div className="bg-gradient-to-br from-purple-50 to-pink-50 dark:from-purple-900/20 dark:to-pink-900/20 rounded-2xl p-6 border border-purple-200 dark:border-purple-800 text-center">
         <p className="text-sm font-semibold text-purple-600 dark:text-purple-400 mb-4">
-          Höre dir das Audio an und beantworte die Fragen
+          Escucha el audio y responde las preguntas (Höre und beantworte die Fragen)
         </p>
         <motion.button
           whileTap={{ scale: 0.95 }}
@@ -164,10 +164,10 @@ export default function ListeningExercise({ exercise, userName, onComplete }) {
         </motion.button>
         {playing && (
           <p className="text-sm text-purple-600 dark:text-purple-400 mt-3 animate-pulse font-medium">
-            🎧 Wird abgespielt...
+            🎧 Reproduciendo... (Wird abgespielt)
           </p>
         )}
-        <p className="text-xs text-gray-400 mt-2">Du kannst es mehrmals anhören</p>
+        <p className="text-xs text-gray-400 mt-2">Puedes escucharlo varias veces (mehrmals anhören)</p>
       </div>
 
       {/* Transcript toggle */}
@@ -175,10 +175,10 @@ export default function ListeningExercise({ exercise, userName, onComplete }) {
         <button
           onClick={() => setShowTranscript(prev => !prev)}
           className="flex items-center gap-2 text-sm text-gray-500 dark:text-gray-400 hover:text-orange-500 transition-colors"
-          aria-label={showTranscript ? 'Transkript ausblenden' : 'Transkript anzeigen'}
+          aria-label={showTranscript ? 'Ocultar transcripción' : 'Mostrar transcripción'}
         >
           {showTranscript ? <EyeOff size={16} /> : <Eye size={16} />}
-          {showTranscript ? 'Transkript ausblenden' : 'Transkript anzeigen (Hilfe)'}
+          {showTranscript ? 'Ocultar transcripción (Transkript ausblenden)' : 'Mostrar transcripción — ayuda (Transkript anzeigen)'}
         </button>
       </div>
 
@@ -188,7 +188,7 @@ export default function ListeningExercise({ exercise, userName, onComplete }) {
           animate={{ opacity: 1, height: 'auto' }}
           className="bg-gray-50 dark:bg-gray-700 rounded-xl p-4 border border-gray-200 dark:border-gray-600"
         >
-          <p className="text-xs font-bold text-gray-500 uppercase mb-2">Transkript</p>
+          <p className="text-xs font-bold text-gray-500 uppercase mb-2">Transcripción (Transkript)</p>
           <p className="text-gray-700 dark:text-gray-200 text-sm leading-relaxed italic">{exercise.audioText}</p>
         </motion.div>
       )}
@@ -198,13 +198,13 @@ export default function ListeningExercise({ exercise, userName, onComplete }) {
         <div className="bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 rounded-xl p-3 flex items-start gap-2">
           <CheckCircle size={16} className="text-amber-600 shrink-0 mt-0.5" />
           <p className="text-sm text-amber-800 dark:text-amber-200">
-            Du setzt eine Übung fort. Deine bisherigen Antworten sind wiederhergestellt.
+            Continúas un ejercicio anterior — tus respuestas están restauradas. (Du setzt eine Übung fort.)
             <button
               type="button"
               onClick={() => { setAnswers({}); setRestored(false); clearDraft(exercise.id) }}
               className="ml-2 underline font-semibold hover:text-amber-900"
             >
-              Von vorn beginnen
+              Empezar de nuevo (Von vorn beginnen)
             </button>
           </p>
         </div>
@@ -246,7 +246,7 @@ export default function ListeningExercise({ exercise, userName, onComplete }) {
             {submitted && (
               <>
                 <p className={`mt-2 text-xs font-semibold flex items-center gap-1 ${answers[qi] === q.answer ? 'text-green-600' : 'text-red-500'}`}>
-                  {answers[qi] === q.answer ? <><CheckCircle size={14} /> Richtig!</> : <><XCircle size={14} /> Richtig: {q.answer}</>}
+                  {answers[qi] === q.answer ? <><CheckCircle size={14} /> ¡Correcto! (Richtig)</> : <><XCircle size={14} /> Respuesta correcta: {q.answer}</>}
                 </p>
                 {answers[qi] && answers[qi] !== q.answer && (
                   <MistakeExplanation
@@ -267,11 +267,11 @@ export default function ListeningExercise({ exercise, userName, onComplete }) {
 
       {!submitted ? (
         <Button onClick={handleSubmit} disabled={!allAnswered} variant="primary" className="w-full">
-          Antworten absenden
+          Enviar respuestas (Antworten absenden)
         </Button>
       ) : (
         <Button onClick={handleContinue} variant="primary" className="w-full">
-          Weiter zur Auswertung →
+          Ver resultado (Weiter zur Auswertung) →
         </Button>
       )}
     </div>

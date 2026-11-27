@@ -52,7 +52,7 @@ export default function FeedbackModal({ open, onClose, feedback, title }) {
 
             <div className="p-5 space-y-4">
               <div className="bg-gradient-to-r from-orange-500 to-orange-600 rounded-2xl p-4 text-white text-center">
-                <p className="text-xs font-semibold opacity-90 mb-1">Punktzahl</p>
+                <p className="text-xs font-semibold opacity-90 mb-1">Puntuación (Punktzahl)</p>
                 <p className="text-4xl font-extrabold">
                   {feedback.score}
                   <span className="text-xl opacity-70">/10</span>
@@ -65,7 +65,7 @@ export default function FeedbackModal({ open, onClose, feedback, title }) {
               {feedback.positive_aspects && (
                 <div className="bg-emerald-50 dark:bg-emerald-900/20 rounded-xl p-4 border border-emerald-200 dark:border-emerald-800">
                   <p className="font-bold text-emerald-700 dark:text-emerald-300 mb-2 flex items-center gap-2 text-sm">
-                    <ThumbsUp size={14} /> Das hast du gut gemacht
+                    <ThumbsUp size={14} /> Esto lo hiciste bien (Das hast du gut gemacht)
                   </p>
                   <p className="text-sm text-gray-600 dark:text-gray-300 leading-relaxed">{feedback.positive_aspects}</p>
                 </div>
@@ -74,7 +74,7 @@ export default function FeedbackModal({ open, onClose, feedback, title }) {
               {feedback.grammar_errors?.length > 0 && (
                 <div className="bg-red-50 dark:bg-red-900/20 rounded-xl p-4 border border-red-200 dark:border-red-800">
                   <p className="font-bold text-red-700 dark:text-red-300 mb-3 flex items-center gap-2 text-sm">
-                    <AlertCircle size={14} /> Grammatikfehler
+                    <AlertCircle size={14} /> Errores de gramática (Grammatikfehler)
                   </p>
                   <div className="space-y-2">
                     {feedback.grammar_errors.map((e, i) => (
@@ -96,7 +96,7 @@ export default function FeedbackModal({ open, onClose, feedback, title }) {
               {feedback.vocabulary_suggestions?.length > 0 && (
                 <div className="bg-blue-50 dark:bg-blue-900/20 rounded-xl p-4 border border-blue-200 dark:border-blue-800">
                   <p className="font-bold text-blue-700 dark:text-blue-300 mb-3 flex items-center gap-2 text-sm">
-                    <Star size={14} /> Wortschatz verbessern
+                    <Star size={14} /> Mejorar vocabulario (Wortschatz verbessern)
                   </p>
                   <div className="space-y-2">
                     {feedback.vocabulary_suggestions.map((s, i) => (
@@ -118,7 +118,7 @@ export default function FeedbackModal({ open, onClose, feedback, title }) {
               {feedback.pronunciation_tips?.length > 0 && (
                 <div className="bg-amber-50 dark:bg-amber-900/20 rounded-xl p-4 border border-amber-200 dark:border-amber-800">
                   <p className="font-bold text-amber-700 dark:text-amber-300 mb-2 flex items-center gap-2 text-sm">
-                    <Lightbulb size={14} /> Aussprache
+                    <Lightbulb size={14} /> Pronunciación (Aussprache)
                   </p>
                   <ul className="text-sm text-gray-600 dark:text-gray-300 space-y-1 list-disc list-inside">
                     {feedback.pronunciation_tips.map((t, i) => (<li key={i}>{t}</li>))}
@@ -129,7 +129,7 @@ export default function FeedbackModal({ open, onClose, feedback, title }) {
               {(feedback.structure_feedback || feedback.fluency_feedback) && (
                 <div className="bg-violet-50 dark:bg-violet-900/20 rounded-xl p-4 border border-violet-200 dark:border-violet-800">
                   <p className="font-bold text-violet-700 dark:text-violet-300 mb-2 flex items-center gap-2 text-sm">
-                    <CheckCircle size={14} /> {feedback.fluency_feedback ? 'Sprachfluss' : 'Textstruktur'}
+                    <CheckCircle size={14} /> {feedback.fluency_feedback ? 'Fluidez (Sprachfluss)' : 'Estructura del texto (Textstruktur)'}
                   </p>
                   <p className="text-sm text-gray-600 dark:text-gray-300 leading-relaxed">
                     {feedback.fluency_feedback || feedback.structure_feedback}
@@ -140,7 +140,7 @@ export default function FeedbackModal({ open, onClose, feedback, title }) {
               {feedback.model_answer && (
                 <details className="bg-indigo-50 dark:bg-indigo-900/20 rounded-xl p-4 border border-indigo-200 dark:border-indigo-800">
                   <summary className="font-bold text-indigo-700 dark:text-indigo-300 flex items-center gap-2 cursor-pointer text-sm">
-                    <Star size={14} /> Musterantwort
+                    <Star size={14} /> Respuesta modelo (Musterantwort)
                   </summary>
                   <p className="mt-3 text-sm text-gray-700 dark:text-gray-200 leading-relaxed whitespace-pre-line italic border-l-2 border-indigo-300 dark:border-indigo-700 pl-3">
                     {feedback.model_answer}
