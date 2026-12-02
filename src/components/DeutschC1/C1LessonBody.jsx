@@ -72,11 +72,15 @@ function Prose({ block }) {
 }
 
 function Lernziele({ block }) {
+  // El <li> es display:flex para el checkmark via ::before. Si pusiéramos
+  // renderInline(it) directo, cada <em>/<strong>/<mark> se vuelve un item
+  // flex separado y el texto explota en columnas. El <span> wrapper mantiene
+  // el contenido como UN solo flex item que fluye normalmente.
   return (
     <>
       <Eyebrow>{block.eyebrow}</Eyebrow>
       <ul className="c1-ziele">
-        {block.items.map((it, i) => <li key={i}>{renderInline(it)}</li>)}
+        {block.items.map((it, i) => <li key={i}><span>{renderInline(it)}</span></li>)}
       </ul>
     </>
   )
