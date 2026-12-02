@@ -104,7 +104,7 @@ export const LEVEL_TEST_QUESTIONS = [
   },
   {
     id: 'a2-g-003', level: 'A2', type: 'grammar',
-    prompt: 'Wie ___ du ___ heute?',
+    prompt: 'Wie ___ du ___ heute?',
     options: ['fühlst / dich', 'fühlst / sich', 'fühl / dich', 'fühle / dich'],
     correctAnswer: 'fühlst / dich',
     explanation: '"Sich fühlen" ist reflexiv. Das Reflexivpronomen steht nach dem Subjekt: Wie fühlst du dich heute?',
