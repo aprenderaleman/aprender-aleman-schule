@@ -33,10 +33,10 @@ export default function Footer() {
               <span className="font-extrabold text-orange-400 text-lg">Schule</span>
             </div>
             <p className="text-sm text-gray-400 leading-relaxed">
-              Dein Online-Klassenraum zum Deutschlernen mit künstlicher Intelligenz.
+              Tu aula online para aprender alemán, de A1 a C1.
             </p>
             <p className="text-xs text-gray-500 mt-3">
-              Ein Produkt von{' '}
+              Un producto de{' '}
               <a
                 href="https://aprender-aleman.de"
                 target="_blank"
@@ -50,7 +50,7 @@ export default function Footer() {
 
           {/* Social */}
           <div>
-            <h3 className="font-bold text-white mb-3 text-sm uppercase tracking-wide">Folge uns</h3>
+            <h3 className="font-bold text-white mb-3 text-sm uppercase tracking-wide">Síguenos</h3>
             <div className="flex items-center gap-3">
               <a
                 href="https://www.instagram.com/aprender.aleman.de/"
@@ -86,7 +86,7 @@ export default function Footer() {
         {/* Bottom bar */}
         <div className="mt-10 pt-6 border-t border-gray-800 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-gray-500">
           <p>
-            © {year} <strong className="text-gray-400">Schule - Dein Online-Klassenraum</strong> · Eigentum von{' '}
+            © {year} <strong className="text-gray-400">Schule</strong> · Un producto de{' '}
             <a
               href="https://aprender-aleman.de"
               target="_blank"
@@ -96,7 +96,12 @@ export default function Footer() {
               Aprender-Aleman.de
             </a>
           </p>
-          <p className="text-gray-600">Mit ❤️ gemacht</p>
+          <p className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1">
+            <a href="/aviso-legal" className="hover:text-orange-300 transition-colors">Aviso legal</a>
+            <a href="/privacidad" className="hover:text-orange-300 transition-colors">Privacidad</a>
+            <a href="/condiciones" className="hover:text-orange-300 transition-colors">Condiciones</a>
+            <a href="https://aprender-aleman.de/contacto" target="_blank" rel="noopener noreferrer" className="hover:text-orange-300 transition-colors">Contacto</a>
+          </p>
         </div>
       </div>
     </footer>

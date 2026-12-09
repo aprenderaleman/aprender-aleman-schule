@@ -25,6 +25,7 @@ const HEALTH_TIMEOUT_MS = 5_000      // give up on a single health check after 5
 function isPublicLanding() {
   try {
     const p = window.location.pathname
+    if (['/aviso-legal', '/privacidad', '/condiciones'].includes(p)) return true
     return (p === '/' || p === '/nueva') && !localStorage.getItem('auth_token')
   } catch { return false }
 }

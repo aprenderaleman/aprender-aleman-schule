@@ -12,6 +12,7 @@ import { useTheme } from '../context/ThemeContext'
 import { useAuth } from '../context/AuthContext'
 import PlanCard from '../components/UI/PlanCard'
 import { PLANS, track } from '../data/plans'
+import { ACADEMY_REVIEWS } from '../data/legal'
 
 const API_URL = import.meta.env.VITE_API_URL || ''
 
@@ -180,7 +181,7 @@ export default function LandingEs() {
             <Logo size={32} />
             <div className="leading-tight min-w-0">
               <span className="font-extrabold text-orange-500 text-lg block">Schule</span>
-              <span className="hidden sm:block text-[11px] text-gray-400 -mt-1">Dein Online-Klassenraum</span>
+              <span className="block text-[11px] text-gray-400 -mt-1 truncate">de Aprender-Aleman.de</span>
             </div>
           </div>
           <div className="flex items-center gap-2 sm:gap-3">
@@ -392,6 +393,31 @@ export default function LandingEs() {
           </div>
         </section>
       )}
+
+      {/* Opiniones de alumnos de la academia: son reales y hablan de sus
+          clases en Aprender-Aleman.de, no de Schule. */}
+      <section className="max-w-5xl mx-auto px-4 sm:px-6 py-16">
+        <SectionTitle kicker="Quién está detrás">Schule es un producto de Aprender-Aleman.de</SectionTitle>
+        <p className="text-center text-gray-600 dark:text-gray-300 max-w-2xl mx-auto -mt-6 mb-10">
+          La academia online de alemán para hispanohablantes, con profesores nativos. Schule es la plataforma con la que practican sus alumnos cada día.
+          Esto es lo que dicen de sus clases en la academia:
+        </p>
+        <div className="grid md:grid-cols-3 gap-5">
+          {ACADEMY_REVIEWS.map(t => (
+            <div key={t.name} className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-2xl p-6">
+              <div className="flex gap-0.5 mb-3">{[1, 2, 3, 4, 5].map(n => <Star key={n} size={15} className={n <= t.rating ? 'fill-orange-400 text-orange-400' : 'text-gray-300'} />)}</div>
+              <p className="text-sm text-gray-600 dark:text-gray-300 italic mb-4">«{t.quote}»</p>
+              <p className="font-bold text-sm">{t.name}</p>
+              <p className="text-xs text-gray-400">Sobre sus clases en Aprender-Aleman.de</p>
+            </div>
+          ))}
+        </div>
+        <p className="text-center mt-8">
+          <a href="https://aprender-aleman.de" target="_blank" rel="noopener noreferrer" className="text-sm font-semibold text-orange-500 hover:underline">
+            Conoce la academia en aprender-aleman.de
+          </a>
+        </p>
+      </section>
 
       {/* Garantía */}
       <section className="max-w-3xl mx-auto px-4 sm:px-6 py-16">

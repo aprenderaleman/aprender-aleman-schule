@@ -189,6 +189,10 @@ export default function Register() {
             {plan || live
               ? 'Pago seguro con Stripe. 14 días de garantía de devolución.'
               : 'Sin tarjeta. Después de 10.000 XP: 15 €/mes o lo dejas.'}
+            <br />
+            Al crear tu cuenta aceptas las <a href="/condiciones" target="_blank" rel="noopener noreferrer" className="underline">condiciones</a> y
+            la <a href="/privacidad" target="_blank" rel="noopener noreferrer" className="underline">política de privacidad</a>.
+            Schule es un producto de Aprender-Aleman.de.
           </p>
 
           <div className="mt-6 pt-5 border-t border-gray-100 dark:border-gray-700 text-center">

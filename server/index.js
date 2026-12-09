@@ -22,6 +22,7 @@ import {
 import { setupExamReview } from './examReview.js'
 import { setupHeftProgress } from './heftProgress.js'
 import { setupLeads } from './leads.js'
+import { setupClub } from './club.js'
 import { LEVEL_TEST_QUESTIONS, computeLevel as computeLevelTestLevel } from './level-test-bank.js'
 import { getCourseIndex as getC1Index, getLesson as getC1Lesson } from './deutschc1/index.js'
 import { getCourseIndex as getB2Index, getLesson as getB2Lesson } from './deutschb2/index.js'
@@ -4053,6 +4054,59 @@ app.post('/api/admin/finances/snapshot', authMiddleware, adminMiddleware, async 
 
 // ─── STRIPE: CREATE CHECKOUT SESSION ─────────────────
 // Body: { plan?: 'monthly' | 'yearly' } — defaults to 'monthly'
+// Hans (hans.aprender-aleman.de) es una app aparte con sus propias cuentas.
+// Da acceso gratis e ilimitado a los emails que figuran en sus listas de
+// alumnos; Schule le sirve la suya con los suscriptores cuyo plan incluye
+// a Hans. Hans la consulta al registrarse alguien y cada pocas horas.
+const HANS_URL = (process.env.HANS_URL || 'https://hans.aprender-aleman.de').replace(/\/$/, '')
+
+app.get('/api/internal/hans/students', async (req, res) => {
+  const key = process.env.HANS_SYNC_KEY
+  if (!key) return res.status(503).json({ error: 'not_configured' })
+  const given = String(req.headers.authorization || '')
+  const expected = `Bearer ${key}`
+  if (given.length !== expected.length || !crypto.timingSafeEqual(Buffer.from(given), Buffer.from(expected))) {
+    return res.status(401).json({ error: 'unauthorized' })
+  }
+  try {
+    const [rows] = await pool.query(
+      `SELECT u.id, u.email, u.fullName
+       FROM schule_subscriptions s JOIN users u ON u.id = s.userId
+       WHERE s.subscriptionStatus = 'active' AND s.ssoUser = 0
+         AND (s.plan IS NULL OR s.plan <> 'entrena')`
+    )
+    res.set('Cache-Control', 'no-store')
+    res.json(rows.map(r => ({
+      id: `schule:${r.id}`,
+      email: String(r.email).toLowerCase(),
+      fullName: r.fullName || null,
+      cefrLevel: null,
+      status: 'active',
+      nativeLanguage: 'es',
+    })))
+  } catch (err) {
+    console.error('[hans] students list failed:', err.message)
+    res.status(500).json({ error: 'internal' })
+  }
+})
+
+// Datos para abrir Hans desde Schule: la dirección y el email con el que el
+// alumno debe entrar allí para que Hans lo reconozca.
+app.post('/api/hans/link', authMiddleware, async (req, res) => {
+  try {
+    const staff = isExamStaff(req.user.role)
+    const sub = staff ? null : await getSubscriptionInfo(req.user.id)
+    if (!staff && !sub?.hasHans) {
+      return res.status(403).json({ error: 'Hans está incluido a partir del plan Con Profe.', code: 'hans_not_in_plan' })
+    }
+    const [rows] = await pool.query('SELECT email FROM users WHERE id = ? LIMIT 1', [req.user.id])
+    res.json({ url: HANS_URL, email: rows[0]?.email || null })
+  } catch (err) {
+    console.error('[hans] link error:', err.message)
+    res.status(500).json({ error: 'No se pudo abrir Hans.' })
+  }
+})
+
 // Qué planes se pueden comprar ahora mismo. El frontend lo usa para decidir
 // entre la oferta nueva y la anterior.
 app.get('/api/plans', (req, res) => {
@@ -4200,6 +4254,7 @@ app.post('/api/stripe/refund', authMiddleware, blockIfReadOnly, async (req, res)
         [userId]
       )
       console.log(`[refund] user ${userId}: ${refundedCents / 100} ${currency} refunded, subscription canceled`)
+      club.sync()
       res.json({ ok: true, refundedAmount: refundedCents / 100, currency })
     } catch (err) {
       // Liberar la reserva para que pueda reintentar. Los cargos ya devueltos
@@ -5111,7 +5166,7 @@ async function notifyClubSignup(userId) {
     await sendEmail({
       to,
       subject: `Nuevo alumno del plan Habla: ${u.fullName || u.email}`,
-      html: `<p>Nueva suscripción al plan Habla en Schule.</p><p><strong>${u.fullName || ''}</strong><br>${u.email}</p><p>Hay que darle acceso al Club de conversación de los sábados.</p>`,
+      html: `<p>Nueva suscripción al plan Habla en Schule.</p><p><strong>${u.fullName || ''}</strong><br>${u.email}</p><p>El alta automática en el Club no respondió. Se reintenta cada hora; si urge, dale acceso a mano.</p>`,
     })
   } catch (err) {
     console.error('[club] notify failed:', err.message)
@@ -5161,7 +5216,7 @@ app.post('/api/stripe/webhook', express.raw({ type: 'application/json' }), async
                stripeCustomerId = VALUES(stripeCustomerId), plan = VALUES(plan), subscribedAt = NOW(), updatedAt = NOW()`,
             [userId, session.subscription, session.customer, plan]
           )
-          if (plan === 'habla') notifyClubSignup(userId)
+          club.sync()
           // Also tag the subscription with the userId so subscription.updated/deleted webhooks find it
           try {
             await stripe.subscriptions.update(session.subscription, { metadata: { userId } })
@@ -5197,6 +5252,7 @@ app.post('/api/stripe/webhook', express.raw({ type: 'application/json' }), async
             [mappedStatus, newPlan, subscription.id, subscription.customer]
           )
         }
+        club.sync()
         break
       }
       case 'customer.subscription.deleted': {
@@ -5216,6 +5272,7 @@ app.post('/api/stripe/webhook', express.raw({ type: 'application/json' }), async
         break
       }
       case 'invoice.payment_failed': {
+        club.sync() // por si el evento anterior fue una baja
         const invoice = event.data.object
         // El campo cambió de sitio en versiones recientes de la API de Stripe.
         const subId = invoice.subscription || invoice.parent?.subscription_details?.subscription
@@ -5556,6 +5613,7 @@ for (const kursDir of ['deutscha1', 'deutscha2', 'deutschb1', 'deutschb2', 'deut
 
 // Registro de los cuadernos (prueba para la garantía): server/heftProgress.js.
 const leads = setupLeads(app, { pool, sendEmail })
+const club = setupClub({ pool, b2c, notifyClubSignup })
 
 const heftProgress = setupHeftProgress(app, {
   pool, authMiddleware, deutschC1RoleGate, subscriptionMiddleware, blockIfReadOnly, staffOnly, isExamStaff,

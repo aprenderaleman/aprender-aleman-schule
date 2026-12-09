@@ -147,7 +147,7 @@ export default function Dashboard() {
           className="mt-8"
         >
           <a
-            href="https://hans.aprender-aleman.de"
+            href={user?.subscription?.paid ? '/abrir-hans' : 'https://hans.aprender-aleman.de'}
             target="_blank"
             rel="noopener noreferrer"
             className="block relative overflow-hidden bg-gradient-to-br from-indigo-700 via-purple-700 to-pink-600 rounded-3xl p-8 md:p-10 hover:shadow-2xl hover:scale-[1.005] transition-all group border-2 border-white/10"

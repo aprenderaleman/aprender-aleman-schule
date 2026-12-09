@@ -69,11 +69,16 @@ export default function AppSidebar() {
   const navItems = isReviewStaff(user.role)
     ? NAV_ITEMS.flatMap(item => (item.to === '/pruefungen' ? [item, STAFF_REVIEW_ITEM, STAFF_HEFT_ITEM] : [item]))
     : NAV_ITEMS.filter(item => !(noHans && item.external))
+        .map(item => (item.external && user.subscription?.paid ? { ...item, href: '/abrir-hans' } : item))
 
   const path = location.pathname
   const hidden = (
     path === '/' ||
     path === '/nueva' ||
+    path === '/abrir-hans' ||
+    path === '/aviso-legal' ||
+    path === '/privacidad' ||
+    path === '/condiciones' ||
     path === '/login' ||
     path === '/registro' ||
     path === '/pricing' ||

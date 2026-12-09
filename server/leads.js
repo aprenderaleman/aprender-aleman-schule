@@ -32,10 +32,10 @@ function layout({ lead, body, cta, marketing }) {
     ? `<p style="font-size:12px;color:#9ca3af;margin-top:32px">Recibes este correo porque hiciste el test de nivel de Schule y aceptaste recibir consejos. <a href="${API_URL}/api/leads/unsubscribe?token=${lead.unsubToken}" style="color:#9ca3af">Darme de baja</a></p>`
     : `<p style="font-size:12px;color:#9ca3af;margin-top:32px">Recibes este correo porque pediste el resultado de tu test de nivel en Schule.</p>`
   return `<div style="font-family:-apple-system,Segoe UI,Roboto,sans-serif;max-width:560px;margin:0 auto;padding:24px;color:#1f2937;line-height:1.6;font-size:16px">
-<p style="font-weight:800;color:#f97316;font-size:20px;margin:0 0 20px">Schule</p>
+<p style="font-weight:800;color:#f97316;font-size:20px;margin:0 0 20px">Schule <span style="font-weight:400;color:#9ca3af;font-size:12px">de Aprender-Aleman.de</span></p>
 ${body}
 ${button}
-<p style="margin-top:24px">Un saludo,<br>El equipo de Schule</p>
+<p style="margin-top:24px">Un saludo,<br>El equipo de Schule, un producto de Aprender-Aleman.de</p>
 ${footer}
 </div>`
 }

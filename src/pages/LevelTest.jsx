@@ -765,7 +765,8 @@ function EmailCaptureScreen({ defaultEmail, defaultName, error, onSubmit }) {
         </form>
 
         <p className="mt-4 text-[11px] text-muted-foreground">
-          Si no marcas la casilla, solo usaremos tu email para enviarte el resultado.
+          Si no marcas la casilla, solo usaremos tu email para enviarte el resultado.{' '}
+          <a href="/privacidad" target="_blank" rel="noopener noreferrer" className="underline">Política de privacidad</a>.
         </p>
       </motion.div>
     </div>

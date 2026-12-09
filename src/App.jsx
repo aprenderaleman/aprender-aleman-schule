@@ -10,6 +10,10 @@ import ErrorBoundary from './components/ErrorBoundary'
 import Landing from './pages/Landing'
 import LandingEs from './pages/LandingEs'
 import { usePlansStatus } from './data/plans'
+import OpenHans from './pages/OpenHans'
+import AvisoLegal from './pages/legal/AvisoLegal'
+import Privacidad from './pages/legal/Privacidad'
+import Condiciones from './pages/legal/Condiciones'
 import Login from './pages/Login'
 import Register from './pages/Register'
 import Dashboard from './pages/Dashboard'
@@ -196,6 +200,10 @@ function AppRoutes() {
         <Route path="/" element={<HomeRoute />} />
         {/* Nueva landing en español. Vista previa hasta que existan los planes y la devolución. */}
         <Route path="/nueva" element={<LandingEs />} />
+        <Route path="/abrir-hans" element={<ProtectedRoute><OpenHans /></ProtectedRoute>} />
+        <Route path="/aviso-legal" element={<AvisoLegal />} />
+        <Route path="/privacidad" element={<Privacidad />} />
+        <Route path="/condiciones" element={<Condiciones />} />
         <Route path="/auto-login" element={<AutoLogin />} />
         <Route path="/pricing" element={<Pricing />} />
         {/* Public level test — funnel for new users */}
