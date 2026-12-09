@@ -1589,24 +1589,36 @@ app.post('/api/reviews', authMiddleware, blockIfReadOnly, async (req, res) => {
     if (!r || r < 1 || r > 5) return res.status(400).json({ error: 'Bewertung muss zwischen 1 und 5 liegen.' })
     const text = String(comment || '').trim().slice(0, 1000)
     const autoPublish = r >= 4 ? 1 : 0
-    // Detect first-time review so we can award the +2000 XP bonus once.
-    const [existing] = await pool.query(
-      'SELECT 1 FROM schule_reviews WHERE userId = ? LIMIT 1',
-      [req.user.id]
-    )
-    const firstReview = existing.length === 0
-    await pool.query(
+    const [result] = await pool.query(
       `INSERT INTO schule_reviews (userId, rating, comment, published)
        VALUES (?, ?, ?, ?)
        ON DUPLICATE KEY UPDATE rating = VALUES(rating), comment = VALUES(comment),
          published = VALUES(published), createdAt = NOW()`,
       [req.user.id, r, text, autoPublish]
     )
+    // affectedRows is 1 for a fresh insert and 2 for an update, so the bonus
+    // can only be granted once even if two submits race.
+    const firstReview = result.affectedRows === 1
+
+    // Trial users get the bonus as a higher free limit (see getSubscriptionInfo).
+    // Paid and SSO users have no limit, so their thank-you is real XP.
+    let bonusKind = 'limit'
+    if (firstReview) {
+      const sub = await getSubscriptionInfo(req.user.id).catch(() => null)
+      if (sub && (sub.paid || sub.ssoUser)) {
+        await pool.query(
+          'UPDATE schule_progress SET xp = xp + ? WHERE userId = ?',
+          [REVIEW_BONUS_XP, req.user.id]
+        )
+        bonusKind = 'xp'
+      }
+    }
     res.json({
       ok: true,
       published: !!autoPublish,
       bonusAwarded: firstReview,
       bonusXP: firstReview ? REVIEW_BONUS_XP : 0,
+      bonusKind,
     })
   } catch (err) {
     console.error('Submit review error:', err)

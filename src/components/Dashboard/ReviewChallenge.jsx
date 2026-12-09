@@ -14,7 +14,7 @@ function getAuthHeaders() {
 }
 
 /**
- * Dashboard CTA shown to trial users who haven't left a review yet.
+ * Dashboard CTA shown to every student who hasn't left a review yet.
  * Clicking the card opens the existing ReviewPrompt by clearing its
  * dismissal flag and dispatching a custom event.
  */
@@ -32,11 +32,11 @@ export default function ReviewChallenge() {
     return () => { cancelled = true }
   }, [user?.id])
 
-  // Only for trial users that haven't reviewed yet
-  const sub = user?.subscription
-  const onTrial = sub && !sub.paid && !sub.ssoUser
-  if (!onTrial) return null
+  // Every student who hasn't reviewed yet. Staff never sees it.
+  if (['teacher', 'admin', 'superadmin'].includes(user?.role)) return null
   if (hasReview !== false) return null
+  const sub = user?.subscription
+  const onTrial = !!sub && !sub.paid && !sub.ssoUser
 
   const openReview = () => {
     if (user?.id) localStorage.removeItem(`review_prompt_${user.id}`)
@@ -63,10 +63,12 @@ export default function ReviewChallenge() {
             <Sparkles size={11} /> Bonus
           </div>
           <h3 className="text-white font-extrabold text-base sm:text-lg leading-tight">
-            Bewerte Schule und hol dir <span className="text-yellow-200">+2.000 XP</span> gratis
+            Cuéntanos tu experiencia y llévate <span className="text-yellow-200">+2.000 XP</span>
           </h3>
           <p className="text-white/80 text-xs sm:text-sm mt-0.5">
-            Eine kurze Bewertung — und dein kostenloses Limit steigt von 10.000 auf 12.000 XP.
+            {onTrial
+              ? 'Una reseña de dos líneas y tu límite gratis sube de 10.000 a 12.000 XP.'
+              : 'Una reseña de dos líneas: qué te costaba del alemán y qué te ha ayudado.'}
           </p>
         </div>
         <div className="hidden sm:flex w-11 h-11 rounded-full bg-white text-fuchsia-700 items-center justify-center shrink-0 shadow-md">
