@@ -1,5 +1,5 @@
-import React, { useMemo } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import React, { useEffect, useMemo } from 'react'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { motion } from 'framer-motion'
 import { Zap, Play, Trophy, Flame, Video, Users, ExternalLink, MessageCircle, Mic, Sparkles, Clock, ArrowRight } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
@@ -17,6 +17,7 @@ import ReviewPrompt from '../components/UI/ReviewPrompt'
 import AnimatedNumber from '../components/UI/AnimatedNumber'
 import Toast from '../components/UI/Toast'
 import { EXERCISES } from '../utils/exercises'
+import { getPlan, track } from '../data/plans'
 
 const SKILLS = ['grammar', 'reading', 'listening', 'writing', 'speaking']
 
@@ -24,6 +25,20 @@ export default function Dashboard() {
   const { user, toast } = useAuth()
   const { progress } = useProgress()
   const navigate = useNavigate()
+  const [searchParams, setSearchParams] = useSearchParams()
+  const hasHans = user?.subscription?.hasHans !== false
+
+  // Vuelta de Stripe con el pago confirmado: se registra la compra una vez.
+  useEffect(() => {
+    if (searchParams.get('payment') !== 'success' || !user?.subscription?.paid) return
+    const plan = getPlan(user.subscription.plan) || getPlan(searchParams.get('plan'))
+    // La marca evita contarla dos veces si el efecto se repite.
+    if (!sessionStorage.getItem('schule_purchase_tracked')) {
+      sessionStorage.setItem('schule_purchase_tracked', '1')
+      track('purchase', { plan: plan?.id, value: plan?.value, currency: 'EUR' })
+    }
+    setSearchParams({}, { replace: true })
+  }, [searchParams, setSearchParams, user])
 
   const lastExercise = useMemo(() => {
     if (!progress.exerciseHistory?.length) return null
@@ -125,7 +140,7 @@ export default function Dashboard() {
         </div>
 
         {/* Hans - Virtual Teacher CTA (HERO) */}
-        <motion.div
+        {hasHans && <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.5 }}
@@ -194,7 +209,7 @@ export default function Dashboard() {
               </div>
             </div>
           </a>
-        </motion.div>
+        </motion.div>}
 
         {/* CTA: Live classes */}
         <motion.div

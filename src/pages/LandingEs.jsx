@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { motion } from 'framer-motion'
 import {
   CheckCircle, ChevronRight, Star, Moon, Sun, ShieldCheck, Bot, BookOpen,
@@ -9,6 +9,9 @@ import Button from '../components/UI/Button'
 import Footer from '../components/Layout/Footer'
 import Logo from '../components/UI/Logo'
 import { useTheme } from '../context/ThemeContext'
+import { useAuth } from '../context/AuthContext'
+import PlanCard from '../components/UI/PlanCard'
+import { PLANS, track } from '../data/plans'
 
 const API_URL = import.meta.env.VITE_API_URL || ''
 
@@ -53,29 +56,6 @@ const COMPARE_ROWS = [
   ['Precio', 'Desde 9 €/mes', 'Bajo', 'Alto', 'Muy alto'],
 ]
 
-const PLANS = [
-  {
-    id: 'entrena', name: 'Entrena', tagline: 'Practica a tu ritmo',
-    price: '9', period: '/mes',
-    features: ['Los 5 cursos, de A1 a C1', '770 ejercicios con corrección', 'Corrección de textos y de voz', 'Simulacros de examen', 'Repaso de tus errores'],
-  },
-  {
-    id: 'profe', name: 'Con Profe', tagline: 'Tu profe de alemán 24/7', featured: true,
-    price: '15', period: '/mes', note: 'Son 0,50 € al día',
-    features: ['Todo lo de Entrena', 'Hans, tu profe de IA, a cualquier hora', 'Hans a pantalla completa, por chat o por voz', 'Hans conoce tu progreso y tus errores'],
-  },
-  {
-    id: 'habla', name: 'Habla', tagline: 'Habla alemán de verdad, cada sábado',
-    price: '145', period: '/mes',
-    features: ['Todo lo de Con Profe', 'Club de conversación en vivo', 'Profesor alemán nativo', 'Clase en grupo cada sábado a las 16:00'],
-  },
-  {
-    id: 'anual', name: 'Pase Anual', tagline: 'Un año entero de Schule + Hans',
-    price: '99', period: '/año', note: 'Equivale a 8,25 €/mes. Ahorras 81 € al año',
-    features: ['Todo lo de Con Profe', 'Un solo pago al año'],
-  },
-]
-
 const FAQ = [
   { q: '¿Me sirve si empiezo de cero?', a: 'Sí. El curso A1 arranca desde tu primera frase en alemán, y en A1 y A2 las explicaciones de gramática están en español.' },
   { q: '¿Para qué exámenes me prepara?', a: 'Los cursos y los simulacros siguen el formato de los certificados de alemán de A1 a C1, con sus cuatro módulos: Lesen, Hören, Schreiben y Sprechen.' },
@@ -86,11 +66,6 @@ const FAQ = [
   { q: '¿Funciona en el móvil?', a: 'Sí. Schule funciona en el navegador de tu móvil, tablet u ordenador, sin instalar nada.' },
   { q: 'Ya soy alumno de Aprender-Aleman.de', a: 'Entonces Schule ya está incluido en tu curso. Entra desde tu plataforma de alumno.' },
 ]
-
-function track(event, data = {}) {
-  window.dataLayer = window.dataLayer || []
-  window.dataLayer.push({ event, ...data })
-}
 
 function scrollToPlans(from) {
   track('landing_cta_click', { cta: 'ver_planes', location: from })
@@ -174,49 +149,14 @@ function HansDemo() {
   )
 }
 
-function PlanCard({ plan }) {
-  const featured = !!plan.featured
-  return (
-    <div className={`relative flex flex-col rounded-3xl p-6 border ${featured
-      ? 'bg-gray-900 text-white border-orange-500 shadow-2xl order-first sm:order-none lg:-my-4 lg:py-10'
-      : 'bg-white dark:bg-gray-800 border-gray-200 dark:border-gray-700'}`}
-    >
-      {featured && (
-        <span className="absolute -top-3 left-1/2 -translate-x-1/2 bg-orange-500 text-white text-xs font-bold px-3 py-1 rounded-full whitespace-nowrap">
-          Recomendado
-        </span>
-      )}
-      <h3 className="text-xl font-extrabold">{plan.name}</h3>
-      <p className={`text-sm mt-1 lg:min-h-[2.5rem] ${featured ? 'text-orange-200' : 'text-gray-500 dark:text-gray-400'}`}>{plan.tagline}</p>
-      <p className="mt-5">
-        <span className="text-4xl font-extrabold">{plan.price} €</span>
-        <span className={`text-sm ${featured ? 'text-gray-300' : 'text-gray-500 dark:text-gray-400'}`}>{plan.period}</span>
-      </p>
-      <p className={`text-xs mt-1 min-h-[1rem] ${featured ? 'text-orange-200' : 'text-green-600 dark:text-green-400'} font-semibold`}>{plan.note || ''}</p>
-      <ul className="mt-5 space-y-2.5 text-sm flex-1">
-        {plan.features.map(f => (
-          <li key={f} className="flex items-start gap-2">
-            <CheckCircle size={16} className={`mt-0.5 shrink-0 ${featured ? 'text-orange-400' : 'text-green-500'}`} />
-            <span>{f}</span>
-          </li>
-        ))}
-      </ul>
-      <Link
-        to={`/registro?plan=${plan.id}`}
-        onClick={() => track('landing_cta_click', { cta: 'plan', plan: plan.id })}
-        className="mt-6"
-      >
-        <Button variant={featured ? 'primary' : 'secondary'} className="w-full">
-          Elegir {plan.name}
-        </Button>
-      </Link>
-      <p className={`text-[11px] text-center mt-3 ${featured ? 'text-gray-400' : 'text-gray-400'}`}>14 días de garantía</p>
-    </div>
-  )
-}
-
 export default function LandingEs() {
   const { darkMode, toggleDarkMode } = useTheme()
+  const { user } = useAuth()
+  const navigate = useNavigate()
+  const choosePlan = plan => {
+    track('landing_cta_click', { cta: 'plan', plan: plan.id })
+    navigate(user ? `/pricing?plan=${plan.id}` : `/registro?plan=${plan.id}`)
+  }
   const [reviews, setReviews] = useState([])
 
   useEffect(() => {
@@ -421,7 +361,7 @@ export default function LandingEs() {
           Elige cómo quieres aprender
         </SectionTitle>
         <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-5 lg:items-stretch lg:py-4">
-          {PLANS.map(p => <PlanCard key={p.id} plan={p} />)}
+          {PLANS.map(p => <PlanCard key={p.id} plan={p} onChoose={choosePlan} />)}
         </div>
         <p className="text-center text-sm text-gray-500 dark:text-gray-400 mt-8">
           ¿Aún no lo tienes claro?{' '}

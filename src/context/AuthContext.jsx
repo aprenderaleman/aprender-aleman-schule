@@ -105,7 +105,7 @@ export function AuthProvider({ children }) {
         body: JSON.stringify({ fullName, email, password }),
       })
       const data = await res.json()
-      if (!res.ok) return { error: data.error || 'Fehler bei der Registrierung.' }
+      if (!res.ok) return { error: data.error || 'No se pudo crear la cuenta.' }
       storeAuth(data.token, data.user)
       setUser(data.user)
       showToast(`Willkommen, ${data.user.name}! 🎉`, 'success')

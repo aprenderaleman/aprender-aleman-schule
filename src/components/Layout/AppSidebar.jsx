@@ -64,9 +64,11 @@ export default function AppSidebar() {
 
   if (!user) return null
 
+  // El plan Entrena no incluye a Hans.
+  const noHans = user.subscription?.hasHans === false
   const navItems = isReviewStaff(user.role)
     ? NAV_ITEMS.flatMap(item => (item.to === '/pruefungen' ? [item, STAFF_REVIEW_ITEM, STAFF_HEFT_ITEM] : [item]))
-    : NAV_ITEMS
+    : NAV_ITEMS.filter(item => !(noHans && item.external))
 
   const path = location.pathname
   const hidden = (

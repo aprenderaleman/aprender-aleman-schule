@@ -1,288 +1,212 @@
 import React, { useState } from 'react'
-import { Link, useSearchParams } from 'react-router-dom'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { motion } from 'framer-motion'
-import { Check, Zap, Shield, Clock, BookOpen, Brain, Layers, Trophy, AlertCircle, Loader2 } from 'lucide-react'
+import { Shield, ShieldCheck, AlertCircle, Moon, Sun, CheckCircle } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
 import { useTheme } from '../context/ThemeContext'
-import { Moon, Sun } from 'lucide-react'
 import Navbar from '../components/Layout/Navbar'
 import Toast from '../components/UI/Toast'
 import Logo from '../components/UI/Logo'
+import PlanCard from '../components/UI/PlanCard'
+import { PLANS, getPlan, usePlansStatus, startCheckout, track } from '../data/plans'
 import { isIOS } from '../utils/platform'
 
-const API_URL = import.meta.env.VITE_API_URL || ''
-// Stripe Payment Links (German locale)
+// Enlaces de pago de Stripe: se usan solo si el servidor aún no tiene
+// configurado el precio de ese plan.
 const PAYMENT_LINKS = {
-  monthly: 'https://buy.stripe.com/5kQeV78EWg0TfXo2fQ7Zu0k?locale=de',
-  yearly:  'https://buy.stripe.com/8x27sFg7o5mfbH84nY7Zu0l?locale=de',
+  profe: 'https://buy.stripe.com/5kQeV78EWg0TfXo2fQ7Zu0k?locale=es',
+  anual: 'https://buy.stripe.com/8x27sFg7o5mfbH84nY7Zu0l?locale=es',
 }
-
-const features = [
-  { icon: BookOpen, text: 'Übungen zu Grammatik, Lesen, Hören und Schreiben' },
-  { icon: Brain, text: 'Personalisierte Korrekturen mit KI (Claude)' },
-  { icon: Layers, text: 'Karteikarten mit Spaced Repetition (456+ Karten)' },
-  { icon: Trophy, text: 'Serien-System, Erfolge und detaillierter Fortschritt' },
-  { icon: Zap, text: 'Niveaus A1 bis C1 mit vollständigen Inhalten' },
-  { icon: Shield, text: 'Unbegrenzter Zugriff auf alle Funktionen' },
-]
 
 export default function Pricing() {
   const { user, toast, getToken, showToast } = useAuth()
   const { darkMode, toggleDarkMode } = useTheme()
+  const navigate = useNavigate()
   const [searchParams] = useSearchParams()
-  const [loading, setLoading] = useState(false)
+  const [loading, setLoading] = useState(null)
+  const status = usePlansStatus()
   const paymentCanceled = searchParams.get('payment') === 'canceled'
+  const preselected = searchParams.get('plan')
 
-  const subscription = user?.subscription
-
-  const handleSubscribe = (plan = 'monthly') => {
+  const handleChoose = async (plan) => {
     if (!user) {
-      window.location.href = '/registro'
+      navigate(`/registro?plan=${plan.id}`)
       return
     }
-    const link = PAYMENT_LINKS[plan] || PAYMENT_LINKS.monthly
-    setLoading(plan)
-    // Both plans use Stripe Payment Links. Pass email + userId so the webhook
-    // can match the resulting subscription back to the user.
+    if (user.subscription?.paid) {
+      showToast('Ya tienes una suscripción activa. Puedes gestionarla desde tu perfil.', 'info')
+      return
+    }
+    setLoading(plan.id)
+    if (status.available?.[plan.id]) {
+      const result = await startCheckout(plan.id, getToken())
+      if (result.error) {
+        showToast(result.error, 'error')
+        setLoading(null)
+      }
+      return
+    }
+    const link = PAYMENT_LINKS[plan.id]
+    if (!link) {
+      showToast('Este plan todavía no está disponible.', 'error')
+      setLoading(null)
+      return
+    }
+    // El enlace de pago lleva el email y el id para que el servidor pueda
+    // asociar la suscripción a la cuenta.
     const url = new URL(link)
     if (user.email) url.searchParams.set('prefilled_email', user.email)
     if (user.id) url.searchParams.set('client_reference_id', user.id)
+    track('begin_checkout', { plan: plan.id, value: plan.value, currency: 'EUR' })
     window.location.href = url.toString()
   }
 
-  // If user is logged in, show with Navbar
+  const content = (
+    <PricingContent
+      user={user}
+      status={status}
+      loading={loading}
+      onChoose={handleChoose}
+      paymentCanceled={paymentCanceled}
+      preselected={getPlan(preselected)}
+    />
+  )
+
   if (user) {
     return (
       <div className="min-h-screen bg-background">
         <Navbar />
         <Toast toast={toast} />
-        <main className="max-w-3xl mx-auto px-4 py-12">
-          <PricingContent
-            subscription={subscription}
-            onSubscribe={handleSubscribe}
-            loading={loading}
-            paymentCanceled={paymentCanceled}
-            loggedIn={true}
-          />
-        </main>
+        <main className="max-w-6xl mx-auto px-4 py-12">{content}</main>
       </div>
     )
   }
 
-  // Public pricing page
   return (
     <div className="min-h-screen bg-white dark:bg-gray-900 text-gray-800 dark:text-gray-100">
       <nav className="sticky top-0 z-40 bg-white/95 dark:bg-gray-900/95 backdrop-blur border-b border-gray-200 dark:border-gray-700">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
-          <div className="flex items-center gap-2">
+          <Link to="/" className="flex items-center gap-2">
             <Logo size={32} />
             <span className="font-extrabold text-orange-500 text-lg">Schule</span>
-          </div>
+          </Link>
           <div className="flex items-center gap-3">
-            <button onClick={toggleDarkMode} className="p-2 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800 text-gray-500">
+            <button onClick={toggleDarkMode} aria-label="Cambiar tema" className="p-2 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800 text-gray-500">
               {darkMode ? <Sun size={20} /> : <Moon size={20} />}
             </button>
             <Link to="/login" className="text-sm font-semibold text-gray-600 dark:text-gray-300 hover:text-orange-500">
-              Anmelden
+              Entrar
             </Link>
           </div>
         </div>
       </nav>
-      <main className="max-w-3xl mx-auto px-4 py-16">
-        <PricingContent
-          onSubscribe={() => { window.location.href = '/registro' }}
-          loading={false}
-          paymentCanceled={paymentCanceled}
-          loggedIn={false}
-        />
-      </main>
+      <main className="max-w-6xl mx-auto px-4 py-16">{content}</main>
     </div>
   )
 }
 
-function PricingContent({ subscription, onSubscribe, loading, paymentCanceled, loggedIn }) {
-  const freeLimit = subscription?.freeXpLimit ?? subscription?.freeLessonsLimit ?? 10000
-  const freeRemaining = subscription?.xpRemaining ?? subscription?.freeLessonsRemaining ?? freeLimit
-  const xpEarned = subscription?.xpEarned ?? subscription?.lessonsPassed ?? 0
-  const inFreePhase = !!subscription?.trialActive && freeRemaining > 0
+function PricingContent({ user, status, loading, onChoose, paymentCanceled, preselected }) {
+  const sub = user?.subscription
 
-  // App Store guideline compliance: no external-payment CTAs on iOS.
-  // Show a soft explainer instead so the alumno knows they can subscribe
-  // from the browser at schule.aprender-aleman.de.
+  // App Store: en iOS no se muestran botones de pago externo.
   if (isIOS()) {
     return (
       <div className="text-center py-10 max-w-md mx-auto">
         <div className="inline-flex w-14 h-14 rounded-full bg-warm/15 items-center justify-center mb-4">
           <Shield size={24} className="text-warm" />
         </div>
-        <h1 className="text-2xl font-extrabold text-gray-800 dark:text-gray-100 mb-2">Abonnement verwalten</h1>
+        <h1 className="text-2xl font-extrabold text-gray-800 dark:text-gray-100 mb-2">Tu suscripción</h1>
         <p className="text-sm text-gray-600 dark:text-gray-400 leading-relaxed">
-          Dein Zugang zu Schule wird über die Webseite verwaltet.
-          Besuche <strong>schule.aprender-aleman.de</strong> im Browser, um dein Abonnement zu ändern oder abzuschließen.
+          Tu acceso a Schule se gestiona desde la web. Abre <strong>schule.aprender-aleman.de</strong> en el navegador para ver o cambiar tu suscripción.
         </p>
       </div>
     )
   }
 
+  if (sub?.ssoUser) {
+    return (
+      <Notice icon={ShieldCheck} title="Schule ya está incluido en tu curso">
+        Como alumno de Aprender-Aleman.de tienes acceso completo. No necesitas ningún plan.
+      </Notice>
+    )
+  }
+
+  if (sub?.paid) {
+    const plan = getPlan(sub.plan)
+    return (
+      <Notice icon={CheckCircle} title={`Tu plan: ${plan?.name || 'Schule'}`}>
+        Tu suscripción está activa. Puedes gestionarla o cancelarla desde{' '}
+        <Link to="/perfil" className="font-semibold text-orange-500 hover:underline">tu perfil</Link>.
+      </Notice>
+    )
+  }
+
+  // Mientras el servidor no tenga los cuatro planes, solo se ofrecen los dos
+  // que ya se pueden comprar.
+  const plans = status.live ? PLANS : PLANS.filter(p => p.id === 'profe' || p.id === 'anual')
+  const trialLeft = sub?.trialActive && !sub?.noTrial ? (sub.xpRemaining ?? 0) : 0
+
   return (
     <div>
-      {/* Payment canceled alert */}
       {paymentCanceled && (
         <motion.div initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }}
-          className="bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 rounded-xl p-4 mb-6 flex items-center gap-3"
+          className="bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 rounded-xl p-4 mb-8 flex items-center gap-3 max-w-2xl mx-auto"
         >
           <AlertCircle size={20} className="text-amber-500 shrink-0" />
-          <p className="text-sm text-amber-700 dark:text-amber-300">Die Zahlung wurde abgebrochen. Du kannst es jederzeit erneut versuchen.</p>
+          <p className="text-sm text-amber-700 dark:text-amber-300">No se completó el pago y no se te ha cobrado nada. Puedes intentarlo de nuevo cuando quieras.</p>
         </motion.div>
       )}
 
-      {/* Header */}
-      <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="text-center mb-10">
-        <h1 className="text-4xl font-extrabold text-gray-800 dark:text-gray-100 mb-3">
-          Lerne Deutsch richtig
+      <div className="text-center mb-12">
+        <h1 className="text-3xl md:text-4xl font-extrabold text-gray-800 dark:text-gray-100">
+          {preselected ? `Has elegido ${preselected.name}` : 'Elige tu plan'}
         </h1>
-        <p className="text-lg text-gray-500 dark:text-gray-400">
-          Alles, was du brauchst, um Deutsch zu meistern - für weniger als einen Kaffee pro Woche.
+        <p className="text-gray-500 dark:text-gray-400 mt-3">
+          14 días de garantía de devolución. Cancela cuando quieras.
         </p>
-      </motion.div>
-
-      {/* Free trial badge */}
-      <div className="text-center mb-6">
-        <span className="inline-flex items-center gap-2 bg-warm/10 dark:bg-warm/20 text-warm font-bold text-xs uppercase tracking-wider px-4 py-2 rounded-full">
-          <Zap size={14} />
-          {loggedIn && inFreePhase
-            ? `${xpEarned.toLocaleString('de-DE')} / ${freeLimit.toLocaleString('de-DE')} XP genutzt`
-            : `${freeLimit.toLocaleString('de-DE')} XP gratis testen`}
-        </span>
+        {trialLeft > 0 && (
+          <p className="text-sm text-indigo-600 dark:text-indigo-300 mt-3">
+            Te quedan {trialLeft.toLocaleString('es-ES')} XP de prueba gratis.
+          </p>
+        )}
       </div>
 
-      {/* Account-state banners */}
-      {subscription?.paid ? (
-        <motion.div className="bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-800 rounded-xl p-4 text-center mb-6">
-          <p className="text-green-700 dark:text-green-300 font-bold flex items-center justify-center gap-2">
-            <Check size={18} /> Dein Abonnement ist aktiv
-          </p>
-        </motion.div>
-      ) : subscription?.ssoUser ? (
-        <motion.div className="bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded-xl p-4 text-center mb-6">
-          <p className="text-blue-700 dark:text-blue-300 font-bold flex items-center justify-center gap-2">
-            <Shield size={18} /> Zugriff inbegriffen mit deinem Kurs auf Aprender-Aleman.de
-          </p>
-        </motion.div>
-      ) : null}
-
-      {/* Two pricing cards: monthly + annual */}
-      <div className="grid md:grid-cols-2 gap-5 mb-8">
-        {/* MONTHLY */}
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.1 }}
-          className="bg-white dark:bg-gray-800 rounded-2xl shadow-md border border-gray-200 dark:border-gray-700 overflow-hidden flex flex-col"
-        >
-          <div className="p-6 flex-1 flex flex-col">
-            <h3 className="font-bold text-gray-700 dark:text-gray-200 text-sm uppercase tracking-wide mb-1">Monatlich</h3>
-            <p className="text-xs text-gray-400 mb-4">Flexibel — jederzeit kündbar</p>
-            <div className="flex items-baseline gap-1 mb-1">
-              <span className="text-4xl font-extrabold text-gray-800 dark:text-gray-100">15</span>
-              <span className="text-lg font-bold text-gray-400">&euro;/Monat</span>
-            </div>
-            <p className="text-xs text-gray-400 mb-5">Entspricht 180&thinsp;€ pro Jahr</p>
-
-            <button
-              onClick={() => onSubscribe('monthly')}
-              disabled={loading || subscription?.paid || subscription?.ssoUser}
-              className="w-full bg-gray-900 dark:bg-gray-700 text-white font-bold py-3 rounded-xl hover:bg-gray-800 dark:hover:bg-gray-600 transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
-            >
-              {loading === 'monthly' ? (
-                <><Loader2 size={18} className="animate-spin" /> Weiterleitung…</>
-              ) : (
-                <>Monatlich abonnieren</>
-              )}
-            </button>
-          </div>
-        </motion.div>
-
-        {/* YEARLY — featured */}
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.15 }}
-          className="relative bg-gradient-to-br from-warm/10 to-amber-50 dark:from-warm/15 dark:to-amber-900/20 rounded-2xl shadow-xl border-2 border-warm overflow-hidden flex flex-col"
-        >
-          {/* "BEST VALUE" badge */}
-          <div className="absolute top-0 right-0 bg-warm text-warm-foreground text-[10px] font-extrabold uppercase tracking-wider px-3 py-1 rounded-bl-xl">
-            45% Rabatt
-          </div>
-
-          <div className="p-6 flex-1 flex flex-col">
-            <h3 className="font-bold text-warm text-sm uppercase tracking-wide mb-1">Jährlich</h3>
-            <p className="text-xs text-gray-500 dark:text-gray-400 mb-4">Beste Wahl für ernsthafte Lerner</p>
-
-            <div className="flex items-baseline gap-1 mb-1">
-              <span className="text-4xl font-extrabold text-gray-800 dark:text-gray-100">99</span>
-              <span className="text-lg font-bold text-gray-400">&euro;/Jahr</span>
-            </div>
-            <p className="text-xs text-gray-500 dark:text-gray-400 mb-1">
-              Nur <strong className="text-gray-700 dark:text-gray-200">8,25&thinsp;€/Monat</strong>
-              <span className="line-through text-gray-400 ml-2">180&thinsp;€</span>
-            </p>
-            <p className="text-xs text-success font-bold mb-5">Du sparst 81&thinsp;€ pro Jahr</p>
-
-            <button
-              onClick={() => onSubscribe('yearly')}
-              disabled={loading || subscription?.paid || subscription?.ssoUser}
-              className="w-full bg-warm text-warm-foreground font-bold py-3 rounded-xl hover:shadow-lg hover:scale-[1.02] transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
-            >
-              {loading === 'yearly' ? (
-                <><Loader2 size={18} className="animate-spin" /> Weiterleitung…</>
-              ) : (
-                <><Zap size={18} /> Jahresabo wählen</>
-              )}
-            </button>
-          </div>
-        </motion.div>
+      <div className={`grid gap-6 items-stretch ${plans.length > 2 ? 'sm:grid-cols-2 lg:grid-cols-4' : 'sm:grid-cols-2 max-w-2xl mx-auto'}`}>
+        {plans.map(p => (
+          <PlanCard
+            key={p.id}
+            plan={p}
+            onChoose={onChoose}
+            loading={loading === p.id}
+            disabled={!!loading}
+          />
+        ))}
       </div>
 
-      {/* Features card */}
-      <motion.div
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        transition={{ delay: 0.25 }}
-        className="bg-white dark:bg-gray-800 rounded-2xl shadow-md border border-gray-200 dark:border-gray-700 p-6 mb-8"
-      >
-        <h3 className="font-bold text-gray-800 dark:text-gray-100 mb-4">In beiden Plänen enthalten:</h3>
-        <div className="grid sm:grid-cols-2 gap-3">
-          {features.map(({ icon: Icon, text }, i) => (
-            <div key={i} className="flex items-start gap-2.5">
-              <div className="bg-warm/15 rounded-lg p-1.5 shrink-0">
-                <Icon size={14} className="text-warm" />
-              </div>
-              <span className="text-sm text-gray-700 dark:text-gray-300">{text}</span>
-            </div>
-          ))}
+      <div className="mt-12 max-w-2xl mx-auto rounded-2xl border border-green-200 dark:border-green-800 bg-green-50 dark:bg-green-900/20 p-5 flex items-start gap-3">
+        <ShieldCheck size={22} className="text-green-600 dark:text-green-400 shrink-0 mt-0.5" />
+        <div className="text-sm text-green-900 dark:text-green-200">
+          <p className="font-bold">Garantía de 14 días</p>
+          <p className="mt-1">Si Schule no es para ti, pides la devolución desde tu perfil con un clic y recuperas el 100 % de lo que pagaste.</p>
         </div>
+      </div>
 
-        {/* Trust */}
-        <div className="mt-5 pt-5 border-t border-gray-100 dark:border-gray-700 flex items-center justify-center gap-4 text-xs text-gray-400 flex-wrap">
-          <span className="flex items-center gap-1"><Shield size={12} /> Sichere Zahlung mit Stripe</span>
-          <span className="flex items-center gap-1"><Clock size={12} /> Jederzeit kündbar</span>
-        </div>
-      </motion.div>
+      <p className="text-center text-xs text-gray-400 mt-6">
+        Pago seguro con Stripe. Precios en euros.
+        {' '}¿Ya eres alumno de Aprender-Aleman.de? Schule está incluido en tu curso.
+      </p>
+    </div>
+  )
+}
 
-      {/* FAQ-like note for students */}
-      <motion.div
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        transition={{ delay: 0.3 }}
-        className="mt-8 bg-blue-50 dark:bg-blue-900/20 rounded-xl p-5 border border-blue-200 dark:border-blue-800"
-      >
-        <h3 className="font-bold text-blue-700 dark:text-blue-300 mb-2">Du bist bereits Schüler von Aprender-Aleman.de?</h3>
-        <p className="text-sm text-blue-600/80 dark:text-blue-400/80">
-          Wenn du bereits einen aktiven Kurs auf <strong>app.aprender-aleman.de</strong> hast, ist dein Zugriff auf die Schule <strong>kostenlos</strong>.
-          Melde dich auf der Hauptplattform an und du wirst automatisch weitergeleitet.
-        </p>
-      </motion.div>
+function Notice({ icon: Icon, title, children }) {
+  return (
+    <div className="text-center py-10 max-w-md mx-auto">
+      <div className="inline-flex w-14 h-14 rounded-full bg-green-100 dark:bg-green-900/30 items-center justify-center mb-4">
+        <Icon size={24} className="text-green-600 dark:text-green-400" />
+      </div>
+      <h1 className="text-2xl font-extrabold text-gray-800 dark:text-gray-100 mb-2">{title}</h1>
+      <p className="text-sm text-gray-600 dark:text-gray-400 leading-relaxed">{children}</p>
     </div>
   )
 }

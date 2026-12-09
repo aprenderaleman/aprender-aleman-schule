@@ -11,6 +11,7 @@ import Button from '../components/UI/Button'
 import Logo from '../components/UI/Logo'
 import { haptics } from '../utils/haptics'
 import { speak, stopSpeaking } from '../utils/speech'
+import { usePlansStatus, track } from '../data/plans'
 
 const API_URL = import.meta.env.VITE_API_URL || ''
 
@@ -50,6 +51,8 @@ export default function LevelTest() {
   const [openResponses, setOpenResponses] = useState({})
   const [result, setResult] = useState(null)
   const [email, setEmail] = useState(user?.email || '')
+  const [lead, setLead] = useState({ name: '', consent: false })
+  const plansStatus = usePlansStatus()
   const [error, setError] = useState('')
   const [showGiveUp, setShowGiveUp] = useState(false)
   const startTimeRef = useRef(null)
@@ -97,7 +100,7 @@ export default function LevelTest() {
     }
   }
 
-  const submitTest = async (capturedEmail) => {
+  const submitTest = async (capturedEmail, capturedLead = lead) => {
     setPhase('submitting')
     const durationSeconds = Math.round((Date.now() - startTimeRef.current) / 1000)
     try {
@@ -112,18 +115,26 @@ export default function LevelTest() {
           answers,
           openResponses,
           email: capturedEmail || email,
+          name: capturedLead.name,
+          consent: capturedLead.consent === true,
           durationSeconds,
           source: user ? 'app-logged' : 'app-anon',
         }),
       })
-      if (!res.ok) throw new Error('Fehler beim Auswerten')
+      if (!res.ok) {
+        const body = await res.json().catch(() => ({}))
+        throw new Error(body.error || 'No se pudo corregir el test. Inténtalo de nuevo.')
+      }
       const data = await res.json()
+      setError('')
+      if (!user) track('generate_lead', { source: 'level_test', level: data.level })
       setResult(data)
       haptics.celebrate()
       setPhase('result')
     } catch (err) {
-      setError(err.message || 'Fehler beim Auswerten')
-      setPhase('email')
+      setError(err.message || 'No se pudo corregir el test. Inténtalo de nuevo.')
+      // Con sesión no hay pantalla de email: se reintenta desde la última pregunta.
+      setPhase(user ? 'running' : 'email')
     }
   }
 
@@ -140,12 +151,12 @@ export default function LevelTest() {
       <EmailCaptureScreen
         defaultEmail={email}
         error={error}
-        onSubmit={(captured) => { setEmail(captured); submitTest(captured) }}
-        onSkip={() => submitTest(null)}
+        defaultName={lead.name}
+        onSubmit={(captured, capturedLead) => { setEmail(captured); setLead(capturedLead); submitTest(captured, capturedLead) }}
       />
     )
   }
-  if (phase === 'result') return <ResultScreen result={result} loggedIn={!!user} onContinue={() => navigate(user ? '/dashboard' : '/registro')} />
+  if (phase === 'result') return <ResultScreen result={result} loggedIn={!!user} plansLive={plansStatus.live} onContinue={() => navigate(user ? '/dashboard' : plansStatus.live ? '/pricing' : '/registro')} />
 
   // 'running' — show current question
   const question = questions[currentIdx]
@@ -689,9 +700,11 @@ function ListeningPlayer({ questionId }) {
   )
 }
 
-function EmailCaptureScreen({ defaultEmail, error, onSubmit, onSkip }) {
+function EmailCaptureScreen({ defaultEmail, defaultName, error, onSubmit }) {
   const [email, setEmail] = useState(defaultEmail || '')
-  const valid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)
+  const [name, setName] = useState(defaultName || '')
+  const [consent, setConsent] = useState(false)
+  const valid = name.trim().length >= 2 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())
 
   return (
     <div className="min-h-screen-d bg-gradient-to-br from-orange-50 via-white to-amber-50 dark:from-gray-900 dark:via-gray-800 dark:to-gray-900 flex items-center justify-center p-4">
@@ -703,10 +716,10 @@ function EmailCaptureScreen({ defaultEmail, error, onSubmit, onSkip }) {
           <Mail size={28} className="text-warm" />
         </div>
         <h1 className="text-2xl font-extrabold text-gray-800 dark:text-gray-100 mb-2">
-          Fast geschafft
+          Tu resultado está listo
         </h1>
         <p className="text-sm text-gray-600 dark:text-gray-400 mb-6">
-          Lass uns deine E-Mail — wir schicken dir dein Niveau und einen persönlichen Lernplan.
+          Dinos a quién se lo enviamos. Lo verás ahora en pantalla y te llegará también por email.
         </p>
 
         {error && (
@@ -715,29 +728,45 @@ function EmailCaptureScreen({ defaultEmail, error, onSubmit, onSkip }) {
           </div>
         )}
 
-        <form onSubmit={e => { e.preventDefault(); if (valid) onSubmit(email) }}>
+        <form onSubmit={e => { e.preventDefault(); if (valid) onSubmit(email.trim(), { name: name.trim(), consent }) }}>
+          <input
+            type="text"
+            value={name}
+            onChange={e => setName(e.target.value)}
+            placeholder="Tu nombre"
+            aria-label="Tu nombre"
+            autoFocus
+            autoComplete="given-name"
+            autoCapitalize="words"
+            className="input-field w-full mb-3"
+          />
           <input
             type="email"
             value={email}
             onChange={e => setEmail(e.target.value)}
-            placeholder="du@beispiel.de"
-            autoFocus
+            placeholder="tu@email.com"
+            aria-label="Tu email"
             inputMode="email"
             autoComplete="email"
             className="input-field w-full mb-3"
           />
           <Button type="submit" disabled={!valid} variant="primary" size="lg" className="w-full">
-            <Send size={16} className="mr-2" /> Ergebnis ansehen
+            <Send size={16} className="mr-2" /> Ver mi resultado
           </Button>
+          <label className="flex items-start gap-2 mt-4 text-left text-xs text-gray-600 dark:text-gray-400 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={consent}
+              onChange={e => setConsent(e.target.checked)}
+              className="mt-0.5 shrink-0"
+            />
+            <span>Quiero recibir también consejos para aprender alemán y novedades de Schule. Puedo darme de baja cuando quiera.</span>
+          </label>
         </form>
 
-        <button
-          type="button"
-          onClick={onSkip}
-          className="mt-4 text-xs text-muted-foreground hover:text-foreground underline"
-        >
-          Ohne Email fortfahren
-        </button>
+        <p className="mt-4 text-[11px] text-muted-foreground">
+          Si no marcas la casilla, solo usaremos tu email para enviarte el resultado.
+        </p>
       </motion.div>
     </div>
   )
@@ -762,7 +791,7 @@ function SubmittingScreen() {
   )
 }
 
-function ResultScreen({ result, loggedIn, onContinue }) {
+function ResultScreen({ result, loggedIn, plansLive, onContinue }) {
   const { level, breakdown } = result || {}
   return (
     <div className="min-h-screen-d bg-gradient-to-br from-orange-50 via-white to-amber-50 dark:from-gray-900 dark:via-gray-800 dark:to-gray-900 px-4 py-8">
@@ -826,10 +855,11 @@ function ResultScreen({ result, loggedIn, onContinue }) {
         ) : (
           <>
             <Button onClick={onContinue} variant="primary" size="lg" className="w-full">
-              Kostenlos 10.000 XP testen <ArrowRight size={18} className="ml-2" />
+              {plansLive ? 'Ver planes y empezar' : 'Probar gratis: 10.000 XP'} <ArrowRight size={18} className="ml-2" />
             </Button>
             <p className="text-center text-xs text-muted-foreground mt-3">
-              Persönlicher Plan, um von {level} auf {NEXT_LEVEL[level]} zu kommen.
+              {NEXT_LEVEL[level] ? `Tu ruta para pasar de ${level} a ${NEXT_LEVEL[level]}.` : 'Tu ruta para seguir avanzando.'}
+              {plansLive ? ' 14 días de garantía.' : ''}
             </p>
           </>
         )}

@@ -7,12 +7,35 @@ import { useNavigate, Link } from 'react-router-dom'
 import Navbar from '../components/Layout/Navbar'
 import Button from '../components/UI/Button'
 import Toast from '../components/UI/Toast'
+import { getPlan, track } from '../data/plans'
 
 const API_URL = import.meta.env.VITE_API_URL || ''
 
 export default function Profile() {
-  const { user, logout, toast, getToken, showToast } = useAuth()
+  const { user, logout, toast, getToken, showToast, refreshUser } = useAuth()
   const [portalLoading, setPortalLoading] = useState(false)
+  const [refundStep, setRefundStep] = useState('idle')   // idle | confirm | loading
+  const plan = getPlan(user?.subscription?.plan)
+  const refundableUntil = user?.subscription?.refundableUntil ? new Date(user.subscription.refundableUntil) : null
+
+  const requestRefund = async () => {
+    setRefundStep('loading')
+    try {
+      const res = await fetch(`${API_URL}/api/stripe/refund`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${getToken()}` },
+      })
+      const data = await res.json()
+      if (!res.ok) throw new Error(data.error)
+      track('refund', { plan: plan?.id, value: data.refundedAmount, currency: 'EUR' })
+      showToast(`Devolución hecha: ${data.refundedAmount.toLocaleString('es-ES')} €. Llegará a tu cuenta en unos días.`, 'success')
+      await refreshUser?.()
+      setRefundStep('idle')
+    } catch (err) {
+      showToast(err.message || 'No se pudo completar la devolución.', 'error')
+      setRefundStep('confirm')
+    }
+  }
   const { progress } = useProgress()
   const navigate = useNavigate()
 
@@ -168,14 +191,14 @@ export default function Profile() {
             className="card mb-6"
           >
             <h2 className="font-bold text-gray-800 dark:text-gray-100 text-lg mb-4 flex items-center gap-2">
-              <CreditCard size={18} className="text-orange-500" /> Abonnement
+              <CreditCard size={18} className="text-orange-500" /> Suscripción
             </h2>
             {user.subscription?.ssoUser ? (
               <div className="bg-blue-50 dark:bg-blue-900/20 rounded-xl p-4 flex items-center gap-3">
                 <Shield size={20} className="text-blue-500 shrink-0" />
                 <div>
-                  <p className="font-bold text-blue-700 dark:text-blue-300">Zugriff inbegriffen</p>
-                  <p className="text-sm text-blue-600/70 dark:text-blue-400/70">Dein Abonnement bei Aprender-Aleman.de beinhaltet den vollständigen Zugriff auf Schule.</p>
+                  <p className="font-bold text-blue-700 dark:text-blue-300">Acceso incluido</p>
+                  <p className="text-sm text-blue-600/70 dark:text-blue-400/70">Tu curso en Aprender-Aleman.de incluye acceso completo a Schule.</p>
                 </div>
               </div>
             ) : user.subscription?.paid ? (
@@ -183,8 +206,8 @@ export default function Profile() {
                 <div className="bg-green-50 dark:bg-green-900/20 rounded-xl p-4 flex items-center gap-3 mb-3">
                   <Zap size={20} className="text-green-500 shrink-0" />
                   <div>
-                    <p className="font-bold text-green-700 dark:text-green-300">Aktives Abonnement</p>
-                    <p className="text-sm text-green-600/70 dark:text-green-400/70">15&euro;/Monat. Voller Zugriff auf alle Inhalte.</p>
+                    <p className="font-bold text-green-700 dark:text-green-300">Suscripción activa{plan ? `: ${plan.name}` : ''}</p>
+                    <p className="text-sm text-green-600/70 dark:text-green-400/70">{plan ? `${plan.price} €${plan.period}. ` : ''}Cancelas cuando quieras.</p>
                   </div>
                 </div>
                 <button
@@ -199,7 +222,7 @@ export default function Profile() {
                       if (!res.ok) throw new Error(data.error)
                       window.location.href = data.url
                     } catch (err) {
-                      showToast(err.message || 'Fehler beim Öffnen des Portals.', 'error')
+                      showToast(err.message || 'No se pudo abrir la gestión de tu suscripción.', 'error')
                     } finally {
                       setPortalLoading(false)
                     }
@@ -208,8 +231,48 @@ export default function Profile() {
                   className="text-sm text-orange-500 font-semibold hover:text-orange-600 flex items-center gap-1"
                 >
                   {portalLoading ? <Loader2 size={14} className="animate-spin" /> : <ExternalLink size={14} />}
-                  Abonnement bei Stripe verwalten
+                  Gestionar o cancelar suscripción
                 </button>
+
+                {refundableUntil && (
+                  <div className="mt-4 pt-4 border-t border-gray-100 dark:border-gray-700">
+                    <p className="text-sm text-gray-600 dark:text-gray-300">
+                      <strong>Garantía de 14 días</strong> hasta el {refundableUntil.toLocaleDateString('es-ES', { day: 'numeric', month: 'long' })}.
+                      Si Schule no es para ti, te devolvemos el 100 %.
+                    </p>
+                    {refundStep === 'idle' ? (
+                      <button
+                        onClick={() => setRefundStep('confirm')}
+                        className="mt-2 text-sm text-gray-500 dark:text-gray-400 underline hover:text-red-500"
+                      >
+                        Solicitar devolución
+                      </button>
+                    ) : (
+                      <div className="mt-3 bg-red-50 dark:bg-red-900/20 rounded-xl p-4">
+                        <p className="text-sm text-red-700 dark:text-red-300">
+                          Te devolvemos todo lo que pagaste y tu suscripción se cancela ahora mismo. Perderás el acceso a Schule. ¿Seguro?
+                        </p>
+                        <div className="flex flex-wrap gap-2 mt-3">
+                          <button
+                            onClick={requestRefund}
+                            disabled={refundStep === 'loading'}
+                            className="inline-flex items-center gap-2 bg-red-500 text-white text-sm font-bold px-4 py-2 rounded-lg hover:bg-red-600 disabled:opacity-60"
+                          >
+                            {refundStep === 'loading' && <Loader2 size={14} className="animate-spin" />}
+                            Sí, devolver y cancelar
+                          </button>
+                          <button
+                            onClick={() => setRefundStep('idle')}
+                            disabled={refundStep === 'loading'}
+                            className="text-sm font-semibold text-gray-600 dark:text-gray-300 px-4 py-2"
+                          >
+                            Me quedo
+                          </button>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                )}
               </div>
             ) : user.subscription?.trialActive ? (
               <div>
@@ -217,10 +280,10 @@ export default function Profile() {
                   <div className="flex items-center gap-3 mb-2">
                     <Clock size={20} className="text-indigo-500 shrink-0" />
                     <div>
-                      <p className="font-bold text-indigo-700 dark:text-indigo-300">Kostenlose Testphase</p>
+                      <p className="font-bold text-indigo-700 dark:text-indigo-300">Prueba gratis</p>
                       <p className="text-sm text-indigo-600/70 dark:text-indigo-400/70">
-                        <strong>{(user.subscription.xpEarned ?? user.subscription.lessonsPassed ?? 0).toLocaleString('de-DE')}</strong>{' '}
-                        / {(user.subscription.freeXpLimit ?? user.subscription.freeLessonsLimit ?? 10000).toLocaleString('de-DE')} XP genutzt
+                        <strong>{(user.subscription.xpEarned ?? user.subscription.lessonsPassed ?? 0).toLocaleString('es-ES')}</strong>{' '}
+                        / {(user.subscription.freeXpLimit ?? user.subscription.freeLessonsLimit ?? 10000).toLocaleString('es-ES')} XP usados
                       </p>
                     </div>
                   </div>
@@ -232,7 +295,7 @@ export default function Profile() {
                   </div>
                 </div>
                 <Link to="/pricing" className="text-sm text-indigo-500 font-semibold hover:text-indigo-600 flex items-center gap-1">
-                  <Zap size={14} /> Jetzt abonnieren
+                  <Zap size={14} /> Ver planes
                 </Link>
               </div>
             ) : (
@@ -240,12 +303,12 @@ export default function Profile() {
                 <div className="bg-red-50 dark:bg-red-900/20 rounded-xl p-4 flex items-center gap-3 mb-3">
                   <Clock size={20} className="text-red-500 shrink-0" />
                   <div>
-                    <p className="font-bold text-red-700 dark:text-red-300">Kein aktives Abonnement</p>
-                    <p className="text-sm text-red-600/70 dark:text-red-400/70">Du hast das XP-Limit der kostenlosen Testphase erreicht. Abonniere, um weiter zu lernen.</p>
+                    <p className="font-bold text-red-700 dark:text-red-300">Sin suscripción activa</p>
+                    <p className="text-sm text-red-600/70 dark:text-red-400/70">Elige un plan para seguir aprendiendo.</p>
                   </div>
                 </div>
                 <Link to="/pricing" className="inline-flex items-center gap-2 bg-orange-500 text-white font-bold px-5 py-2.5 rounded-xl hover:bg-orange-600 transition-colors text-sm">
-                  <Zap size={16} /> Für 15&euro;/Monat abonnieren
+                  <Zap size={16} /> Ver planes
                 </Link>
               </div>
             )}

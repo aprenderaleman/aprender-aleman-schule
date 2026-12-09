@@ -9,6 +9,7 @@ import { initNativeBridge } from './utils/nativeBridge'
 import ErrorBoundary from './components/ErrorBoundary'
 import Landing from './pages/Landing'
 import LandingEs from './pages/LandingEs'
+import { usePlansStatus } from './data/plans'
 import Login from './pages/Login'
 import Register from './pages/Register'
 import Dashboard from './pages/Dashboard'
@@ -164,6 +165,14 @@ function C1Route({ children }) {
   )
 }
 
+// «/»: portada nueva cuando los cuatro planes se pueden comprar; si no, la
+// anterior. Mientras no se sabe (primera visita), fondo neutro un instante.
+function HomeRoute() {
+  const status = usePlansStatus()
+  if (!status.loaded && !status.cached) return <div className="min-h-screen bg-white dark:bg-gray-900" />
+  return status.live ? <LandingEs /> : <Landing />
+}
+
 function PublicRoute({ children }) {
   const { user } = useAuth()
   if (user) {
@@ -184,7 +193,7 @@ function AppRoutes() {
       <GlobalShortcutsBinder />
       <TrialBanner />
       <Routes>
-        <Route path="/" element={<Landing />} />
+        <Route path="/" element={<HomeRoute />} />
         {/* Nueva landing en español. Vista previa hasta que existan los planes y la devolución. */}
         <Route path="/nueva" element={<LandingEs />} />
         <Route path="/auto-login" element={<AutoLogin />} />

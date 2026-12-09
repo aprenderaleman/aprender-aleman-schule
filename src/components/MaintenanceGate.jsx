@@ -19,8 +19,18 @@ const HEALTH_TIMEOUT_MS = 5_000      // give up on a single health check after 5
  *  - VITE_MAINTENANCE_MODE=true → always show maintenance, skip the check
  *    (useful for planned maintenance windows)
  */
+// La portada de venta se muestra aunque el servidor no responda: un visitante
+// que llega desde un anuncio no debe ver «en mantenimiento». Solo aplica a
+// quien no tiene sesión; con sesión, la portada redirige a la app.
+function isPublicLanding() {
+  try {
+    const p = window.location.pathname
+    return (p === '/' || p === '/nueva') && !localStorage.getItem('auth_token')
+  } catch { return false }
+}
+
 export default function MaintenanceGate({ children }) {
-  const [status, setStatus] = useState('checking')   // checking | ok | down
+  const [status, setStatus] = useState(() => (isPublicLanding() ? 'ok' : 'checking'))   // checking | ok | down
   const [retrying, setRetrying] = useState(false)
 
   const checkHealth = useCallback(async () => {
@@ -37,10 +47,10 @@ export default function MaintenanceGate({ children }) {
       if (res.ok) {
         setStatus('ok')
       } else {
-        setStatus('down')
+        if (!isPublicLanding()) setStatus('down')
       }
     } catch {
-      setStatus('down')
+      if (!isPublicLanding()) setStatus('down')
     } finally {
       clearTimeout(timer)
       setRetrying(false)

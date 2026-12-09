@@ -21,6 +21,7 @@ import {
 } from './realExam.js'
 import { setupExamReview } from './examReview.js'
 import { setupHeftProgress } from './heftProgress.js'
+import { setupLeads } from './leads.js'
 import { LEVEL_TEST_QUESTIONS, computeLevel as computeLevelTestLevel } from './level-test-bank.js'
 import { getCourseIndex as getC1Index, getLesson as getC1Lesson } from './deutschc1/index.js'
 import { getCourseIndex as getB2Index, getLesson as getB2Lesson } from './deutschb2/index.js'
@@ -132,6 +133,26 @@ const STRIPE_PRICE_ID = process.env.STRIPE_PRICE_ID // monthly 15€ price
 const STRIPE_PRICE_ID_YEARLY = process.env.STRIPE_PRICE_ID_YEARLY // annual 99€ price
 const stripe = STRIPE_SECRET_KEY ? new Stripe(STRIPE_SECRET_KEY) : null
 
+// Planes de venta. «profe» y «anual» reutilizan los precios históricos
+// (15 €/mes y 99 €/año); «entrena» y «habla» necesitan su propio precio.
+const PLAN_PRICES = {
+  entrena: process.env.STRIPE_PRICE_ID_ENTRENA,
+  profe: STRIPE_PRICE_ID,
+  habla: process.env.STRIPE_PRICE_ID_HABLA,
+  anual: STRIPE_PRICE_ID_YEARLY,
+}
+const PLAN_ALIASES = { monthly: 'profe', yearly: 'anual' }
+const normalizePlan = p => {
+  const key = PLAN_ALIASES[p] || p
+  return Object.hasOwn(PLAN_PRICES, key) ? key : null
+}
+const planFromPriceId = id => Object.keys(PLAN_PRICES).find(k => PLAN_PRICES[k] && PLAN_PRICES[k] === id) || null
+// La oferta nueva (cuatro planes, sin prueba gratis para cuentas nuevas) se
+// activa sola cuando los cuatro precios están configurados. Hasta entonces
+// todo sigue como antes.
+const NEW_PLANS_LIVE = !!stripe && Object.values(PLAN_PRICES).every(Boolean)
+const REFUND_WINDOW_DAYS = 14
+
 // Auto-create schule_subscriptions table
 ;(async () => {
   try {
@@ -152,6 +173,19 @@ const stripe = STRIPE_SECRET_KEY ? new Stripe(STRIPE_SECRET_KEY) : null
     `)
   } catch (err) {
     console.error('Failed to create schule_subscriptions table:', err.message)
+  }
+})()
+
+// Columnas de la oferta por planes (aditivas).
+;(async () => {
+  for (const sql of [
+    'ALTER TABLE schule_subscriptions ADD COLUMN plan VARCHAR(16) NULL',
+    'ALTER TABLE schule_subscriptions ADD COLUMN subscribedAt DATETIME NULL',
+    'ALTER TABLE schule_subscriptions ADD COLUMN refundedAt DATETIME NULL',
+    'ALTER TABLE schule_subscriptions ADD COLUMN noTrial TINYINT(1) DEFAULT 0',
+  ]) {
+    try { await pool.query(sql) }
+    catch (err) { if (!err.message.includes('Duplicate column')) console.error('[plans-migration]', err.message) }
   }
 })()
 
@@ -426,11 +460,18 @@ async function getUserXP(userId) {
 
 // Helper: get user subscription status
 async function getSubscriptionInfo(userId) {
-  const [rows] = await pool.query('SELECT * FROM schule_subscriptions WHERE userId = ?', [userId])
+  // subscribedTs se calcula en SQL para no depender de la zona horaria con
+  // la que el driver interpreta los DATETIME.
+  const [rows] = await pool.query(
+    'SELECT *, UNIX_TIMESTAMP(subscribedAt) AS subscribedTs FROM schule_subscriptions WHERE userId = ?',
+    [userId]
+  )
   if (rows.length === 0) return null
   const sub = rows[0]
   const paid = sub.subscriptionStatus === 'active'
   const isSso = sub.ssoUser === 1
+  // Cuentas creadas con la oferta nueva: sin prueba gratis.
+  const noTrial = sub.noTrial === 1
 
   // XP earned (only relevant if not paid/SSO)
   const xpEarned = (paid || isSso) ? 0 : await getUserXP(userId)
@@ -438,7 +479,12 @@ async function getSubscriptionInfo(userId) {
   const bonusXP = (paid || isSso) ? 0 : ((await hasReviewBonus(userId)) ? REVIEW_BONUS_XP : 0)
   const effectiveLimit = FREE_XP_LIMIT + bonusXP
   const xpRemaining = Math.max(0, effectiveLimit - xpEarned)
-  const freeAccess = !paid && !isSso && xpEarned < effectiveLimit
+  const freeAccess = !paid && !isSso && !noTrial && xpEarned < effectiveLimit
+  // Una suscripción sin plan guardado es de antes de los planes: 15 €/mes.
+  const plan = paid ? (sub.plan || 'profe') : null
+  const refundableUntil = paid && sub.subscribedTs && !sub.refundedAt
+    ? (Number(sub.subscribedTs) + REFUND_WINDOW_DAYS * 86400) * 1000
+    : null
 
   return {
     status: sub.subscriptionStatus,
@@ -447,6 +493,12 @@ async function getSubscriptionInfo(userId) {
     paid,
     ssoUser: isSso,
     hasAccess: isSso || paid || freeAccess,
+    plan,
+    hasHans: isSso || freeAccess || (paid && plan !== 'entrena'),
+    hasClub: paid && plan === 'habla',
+    noTrial,
+    plansLive: NEW_PLANS_LIVE,
+    refundableUntil: refundableUntil && refundableUntil > Date.now() ? new Date(refundableUntil).toISOString() : null,
     // XP-based trial fields
     xpEarned,
     freeXpLimit: effectiveLimit,
@@ -598,7 +650,7 @@ app.post('/api/auth/login', loginRateLimit, async (req, res) => {
       try {
         const sub = await getSubscriptionInfo(user.id)
         if (sub) {
-          subscription = { status: sub.status, trialEndsAt: sub.trialEndsAt, trialActive: sub.trialActive, paid: sub.paid, ssoUser: sub.ssoUser, hasAccess: sub.hasAccess }
+          subscription = { status: sub.status, plan: sub.plan, hasHans: sub.hasHans, hasClub: sub.hasClub, noTrial: sub.noTrial, refundableUntil: sub.refundableUntil, trialEndsAt: sub.trialEndsAt, trialActive: sub.trialActive, paid: sub.paid, ssoUser: sub.ssoUser, hasAccess: sub.hasAccess }
         }
       } catch (subErr) {
         console.error('[login] getSubscriptionInfo failed for user', user.id, ':', subErr.message)
@@ -700,6 +752,14 @@ app.get('/api/auth/me', authMiddleware, async (req, res) => {
         paid: subscription.paid,
         ssoUser: subscription.ssoUser,
         hasAccess: subscription.hasAccess,
+        plan: subscription.plan,
+        hasHans: subscription.hasHans,
+        hasClub: subscription.hasClub,
+        noTrial: subscription.noTrial,
+        refundableUntil: subscription.refundableUntil,
+        xpEarned: subscription.xpEarned,
+        xpRemaining: subscription.xpRemaining,
+        freeXpLimit: subscription.freeXpLimit,
         freeLessonsLimit: subscription.freeLessonsLimit,
         freeLessonsRemaining: subscription.freeLessonsRemaining,
       } : null,
@@ -895,7 +955,7 @@ app.post('/api/auth/magic-link/consume', async (req, res) => {
     if (user.role === 'student' || user.role === 'schule_student') {
       try {
         const sub = await getSubscriptionInfo(user.id)
-        if (sub) subscription = { status: sub.status, trialActive: sub.trialActive, paid: sub.paid, ssoUser: sub.ssoUser, hasAccess: sub.hasAccess }
+        if (sub) subscription = { status: sub.status, plan: sub.plan, hasHans: sub.hasHans, hasClub: sub.hasClub, noTrial: sub.noTrial, refundableUntil: sub.refundableUntil, trialActive: sub.trialActive, paid: sub.paid, ssoUser: sub.ssoUser, hasAccess: sub.hasAccess }
       } catch { /* swallow */ }
     }
 
@@ -1333,9 +1393,9 @@ app.post('/api/auth/register', loginRateLimit, async (req, res) => {
       // Create subscription (free trial, not SSO).
       // Compute trialEndsAt server-side to avoid any TZ skew.
       await conn.query(
-        `INSERT INTO schule_subscriptions (userId, trialEndsAt, subscriptionStatus, ssoUser)
-         VALUES (?, DATE_ADD(NOW(), INTERVAL 5 DAY), 'trialing', 0)`,
-        [userId]
+        `INSERT INTO schule_subscriptions (userId, trialEndsAt, subscriptionStatus, ssoUser, noTrial)
+         VALUES (?, DATE_ADD(NOW(), INTERVAL 5 DAY), 'trialing', 0, ?)`,
+        [userId, NEW_PLANS_LIVE ? 1 : 0]
       )
 
       await conn.commit()
@@ -1361,7 +1421,11 @@ app.post('/api/auth/register', loginRateLimit, async (req, res) => {
       token,
       user: {
         id: userId, name: fullName.trim(), email: email.trim().toLowerCase(), role: 'schule_student', level: 'A1', studentId: null, classType: null,
-        subscription: { status: 'trialing', trialEndsAt, trialActive: true, paid: false, ssoUser: false, hasAccess: true },
+        subscription: {
+          status: 'trialing', trialEndsAt, paid: false, ssoUser: false,
+          trialActive: !NEW_PLANS_LIVE, hasAccess: !NEW_PLANS_LIVE, hasHans: !NEW_PLANS_LIVE,
+          noTrial: NEW_PLANS_LIVE, plan: null, hasClub: false, refundableUntil: null,
+        },
       },
     })
   } catch (err) {
@@ -2808,9 +2872,25 @@ app.get('/api/level-test/audio/:questionId', async (req, res) => {
 // Public: submit answers, evaluate AI portions if needed, save, return level.
 app.post('/api/level-test/submit', levelTestRateLimit, async (req, res) => {
   try {
-    const { answers = {}, openResponses = {}, email = null, durationSeconds = 0, source = 'app' } = req.body
+    const { answers = {}, openResponses = {}, email = null, name = null, consent = false, durationSeconds = 0, source = 'app' } = req.body
     const bank = await loadLevelTestBank()
     if (!bank) return res.status(500).json({ error: 'Banco no disponible.' })
+
+    // Resolve userId from JWT if present (optional auth)
+    let userId = null
+    try {
+      const auth = req.headers.authorization
+      if (auth && auth.startsWith('Bearer ')) {
+        const decoded = jwt.verify(auth.slice(7), JWT_SECRET)
+        userId = decoded.id || null
+      }
+    } catch { /* anonymous */ }
+
+    // Sin cuenta, el resultado se entrega a cambio del email. Se comprueba
+    // antes de gastar corrección con IA.
+    if (!userId && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(email || '').trim())) {
+      return res.status(400).json({ error: 'Necesitamos tu email para enviarte el resultado.', code: 'email_required' })
+    }
 
     // Score writing/speaking with AI in parallel
     const aiScores = {}
@@ -2824,16 +2904,6 @@ app.post('/api/level-test/submit', levelTestRateLimit, async (req, res) => {
     await Promise.allSettled(aiPromises)
 
     const { level, breakdown } = bank.computeLevel({ answers, aiScores })
-
-    // Resolve userId from JWT if present (optional auth)
-    let userId = null
-    try {
-      const auth = req.headers.authorization
-      if (auth && auth.startsWith('Bearer ')) {
-        const decoded = jwt.verify(auth.slice(7), JWT_SECRET)
-        userId = decoded.id || null
-      }
-    } catch { /* anonymous */ }
 
     // Save the test
     await pool.query(
@@ -2878,6 +2948,11 @@ app.post('/api/level-test/submit', levelTestRateLimit, async (req, res) => {
       } catch (e) {
         console.warn('[level-test] could not update user level:', e.message)
       }
+    }
+
+    if (!userId) {
+      leads.captureLevelTestLead({ email, name, level, consent: consent === true })
+        .catch(err => console.error('[level-test] lead capture failed:', err.message))
     }
 
     res.json({
@@ -3978,23 +4053,36 @@ app.post('/api/admin/finances/snapshot', authMiddleware, adminMiddleware, async 
 
 // ─── STRIPE: CREATE CHECKOUT SESSION ─────────────────
 // Body: { plan?: 'monthly' | 'yearly' } — defaults to 'monthly'
+// Qué planes se pueden comprar ahora mismo. El frontend lo usa para decidir
+// entre la oferta nueva y la anterior.
+app.get('/api/plans', (req, res) => {
+  res.json({
+    live: NEW_PLANS_LIVE,
+    available: Object.fromEntries(Object.entries(PLAN_PRICES).map(([k, v]) => [k, !!stripe && !!v])),
+    refundWindowDays: REFUND_WINDOW_DAYS,
+  })
+})
+
 app.post('/api/stripe/create-checkout', authMiddleware, async (req, res) => {
   try {
     if (!stripe) {
       return res.status(503).json({ error: 'Stripe no está configurado.' })
     }
 
-    const plan = req.body?.plan === 'yearly' ? 'yearly' : 'monthly'
-    const priceId = plan === 'yearly' ? STRIPE_PRICE_ID_YEARLY : STRIPE_PRICE_ID
+    const plan = normalizePlan(req.body?.plan) || 'profe'
+    const priceId = PLAN_PRICES[plan]
     if (!priceId) {
-      return res.status(503).json({
-        error: plan === 'yearly'
-          ? 'Jahresabo nicht konfiguriert (STRIPE_PRICE_ID_YEARLY fehlt).'
-          : 'Stripe Preis nicht konfiguriert.'
-      })
+      return res.status(503).json({ error: 'Este plan todavía no está disponible.', code: 'plan_not_configured' })
     }
 
     const userId = req.user.id
+    const current = await getSubscriptionInfo(userId).catch(() => null)
+    if (current?.paid) {
+      return res.status(409).json({
+        error: 'Ya tienes una suscripción activa. Puedes gestionarla desde tu perfil.',
+        code: 'already_subscribed',
+      })
+    }
     const [users] = await pool.query('SELECT email, fullName FROM users WHERE id = ?', [userId])
     if (users.length === 0) return res.status(404).json({ error: 'Usuario no encontrado.' })
 
@@ -4023,6 +4111,7 @@ app.post('/api/stripe/create-checkout', authMiddleware, async (req, res) => {
       metadata: { userId, plan },
       subscription_data: { metadata: { userId, plan } },
       allow_promotion_codes: true,
+      locale: 'es',
     })
 
     res.json({ url: session.url, plan })
@@ -4056,6 +4145,74 @@ app.post('/api/stripe/portal', authMiddleware, async (req, res) => {
 })
 
 // ─── STRIPE: GET SUBSCRIPTION STATUS ─────────────────
+// Garantía de 14 días: devuelve lo pagado desde el alta y cancela la
+// suscripción en el acto. Una sola vez por cuenta.
+app.post('/api/stripe/refund', authMiddleware, blockIfReadOnly, async (req, res) => {
+  try {
+    if (!stripe) return res.status(503).json({ error: 'Stripe no está configurado.' })
+    const userId = req.user.id
+    const [rows] = await pool.query(
+      `SELECT stripeCustomerId, stripeSubscriptionId, subscriptionStatus, refundedAt,
+              UNIX_TIMESTAMP(subscribedAt) AS subscribedTs,
+              (subscribedAt IS NOT NULL AND subscribedAt >= DATE_SUB(NOW(), INTERVAL ? DAY)) AS inWindow
+       FROM schule_subscriptions WHERE userId = ?`,
+      [REFUND_WINDOW_DAYS, userId]
+    )
+    const sub = rows[0]
+    if (!sub || sub.subscriptionStatus !== 'active' || !sub.stripeSubscriptionId || !sub.stripeCustomerId) {
+      return res.status(400).json({ error: 'No tienes una suscripción activa.', code: 'no_subscription' })
+    }
+    if (sub.refundedAt) {
+      return res.status(409).json({ error: 'La garantía ya se usó en esta cuenta.', code: 'refund_already_used' })
+    }
+    if (!sub.inWindow) {
+      return res.status(403).json({ error: 'El plazo de 14 días de la garantía ya terminó.', code: 'refund_window_closed' })
+    }
+
+    // Reservar antes de llamar a Stripe: dos clics no pueden devolver dos veces.
+    const [lock] = await pool.query(
+      'UPDATE schule_subscriptions SET refundedAt = NOW() WHERE userId = ? AND refundedAt IS NULL',
+      [userId]
+    )
+    if (lock.affectedRows !== 1) {
+      return res.status(409).json({ error: 'La devolución ya está en curso.', code: 'refund_in_progress' })
+    }
+
+    try {
+      const since = Number(sub.subscribedTs) - 3600
+      const charges = await stripe.charges.list({ customer: sub.stripeCustomerId, created: { gte: since }, limit: 20 })
+      let refundedCents = 0
+      let currency = 'eur'
+      for (const ch of charges.data) {
+        const pending = ch.amount - ch.amount_refunded
+        if (!ch.paid || pending <= 0) continue
+        await stripe.refunds.create({
+          charge: ch.id,
+          reason: 'requested_by_customer',
+          metadata: { userId, reason: '14-day-guarantee' },
+        })
+        refundedCents += pending
+        currency = ch.currency
+      }
+      await stripe.subscriptions.cancel(sub.stripeSubscriptionId)
+      await pool.query(
+        "UPDATE schule_subscriptions SET subscriptionStatus = 'canceled', stripeSubscriptionId = NULL, updatedAt = NOW() WHERE userId = ?",
+        [userId]
+      )
+      console.log(`[refund] user ${userId}: ${refundedCents / 100} ${currency} refunded, subscription canceled`)
+      res.json({ ok: true, refundedAmount: refundedCents / 100, currency })
+    } catch (err) {
+      // Liberar la reserva para que pueda reintentar. Los cargos ya devueltos
+      // se saltan en el reintento, así que no hay doble devolución.
+      await pool.query('UPDATE schule_subscriptions SET refundedAt = NULL WHERE userId = ?', [userId]).catch(() => {})
+      throw err
+    }
+  } catch (err) {
+    console.error('Stripe refund error:', err.message)
+    res.status(500).json({ error: 'No se pudo completar la devolución. Inténtalo de nuevo en unos minutos.' })
+  }
+})
+
 app.get('/api/subscription', authMiddleware, async (req, res) => {
   try {
     const sub = await getSubscriptionInfo(req.user.id)
@@ -4895,6 +5052,14 @@ app.post('/api/chat', authMiddleware, aiRateLimit, aiDailyCap, blockIfReadOnly, 
     const { message, mode, history } = req.body
     if (!message) return res.status(400).json({ error: 'Mensaje vacío.' })
 
+    // Hans (modo tutor) no entra en el plan Entrena. El modo soporte sí.
+    if (mode !== 'support' && !isExamStaff(req.user.role)) {
+      const sub = await getSubscriptionInfo(req.user.id).catch(() => null)
+      if (sub && !sub.hasHans) {
+        return res.status(403).json({ error: 'Hans está incluido a partir del plan Con Profe.', code: 'hans_not_in_plan' })
+      }
+    }
+
     const userName = req.user.fullName || req.user.name || 'Estudiante'
     const userLevel = req.user.level || 'A1'
     // Fetch progress context for tutor mode so Hans habla como "el que te conoce".
@@ -4932,6 +5097,27 @@ app.post('/api/chat', authMiddleware, aiRateLimit, aiDailyCap, blockIfReadOnly, 
 
 // ─── STRIPE: WEBHOOK ─────────────────────────────────
 // IMPORTANT: This must use raw body, not JSON parsed
+// El Club de conversación vive en la plataforma de la academia: hasta que
+// exista una inscripción automática, cada alta del plan Habla se avisa por
+// correo a CLUB_NOTIFY_EMAIL para darla de alta a mano.
+async function notifyClubSignup(userId) {
+  try {
+    const [rows] = await pool.query('SELECT fullName, email FROM users WHERE id = ? LIMIT 1', [userId])
+    const u = rows[0]
+    if (!u) return
+    console.log(`[club] new Habla subscriber: ${u.email}`)
+    const to = process.env.CLUB_NOTIFY_EMAIL
+    if (!to) return
+    await sendEmail({
+      to,
+      subject: `Nuevo alumno del plan Habla: ${u.fullName || u.email}`,
+      html: `<p>Nueva suscripción al plan Habla en Schule.</p><p><strong>${u.fullName || ''}</strong><br>${u.email}</p><p>Hay que darle acceso al Club de conversación de los sábados.</p>`,
+    })
+  } catch (err) {
+    console.error('[club] notify failed:', err.message)
+  }
+}
+
 app.post('/api/stripe/webhook', express.raw({ type: 'application/json' }), async (req, res) => {
   if (!stripe || !STRIPE_WEBHOOK_SECRET) return res.status(400).send('Webhook not configured')
 
@@ -4957,15 +5143,25 @@ app.post('/api/stripe/webhook', express.raw({ type: 'application/json' }), async
           if (rows.length > 0) userId = rows[0].id
         }
         if (userId && session.subscription) {
+          // El plan viene en los metadatos de nuestro checkout. Un Payment
+          // Link no los trae, así que se deduce del precio comprado.
+          let plan = normalizePlan(session.metadata?.plan)
+          if (!plan) {
+            try {
+              const s = await stripe.subscriptions.retrieve(session.subscription)
+              plan = planFromPriceId(s.items?.data?.[0]?.price?.id)
+            } catch (e) { console.warn('Could not resolve plan from subscription:', e.message) }
+          }
           // Auto-create the schule_subscriptions row if missing (Payment Link
           // bypasses our normal flow, so it might not exist yet)
           await pool.query(
-            `INSERT INTO schule_subscriptions (userId, trialEndsAt, subscriptionStatus, stripeSubscriptionId, stripeCustomerId, ssoUser)
-             VALUES (?, NOW(), 'active', ?, ?, 0)
+            `INSERT INTO schule_subscriptions (userId, trialEndsAt, subscriptionStatus, stripeSubscriptionId, stripeCustomerId, ssoUser, plan, subscribedAt)
+             VALUES (?, NOW(), 'active', ?, ?, 0, ?, NOW())
              ON DUPLICATE KEY UPDATE subscriptionStatus = 'active', stripeSubscriptionId = VALUES(stripeSubscriptionId),
-               stripeCustomerId = VALUES(stripeCustomerId), updatedAt = NOW()`,
-            [userId, session.subscription, session.customer]
+               stripeCustomerId = VALUES(stripeCustomerId), plan = VALUES(plan), subscribedAt = NOW(), updatedAt = NOW()`,
+            [userId, session.subscription, session.customer, plan]
           )
+          if (plan === 'habla') notifyClubSignup(userId)
           // Also tag the subscription with the userId so subscription.updated/deleted webhooks find it
           try {
             await stripe.subscriptions.update(session.subscription, { metadata: { userId } })
@@ -4987,16 +5183,18 @@ app.post('/api/stripe/webhook', express.raw({ type: 'application/json' }), async
           : status === 'past_due' ? 'past_due'
           : status === 'canceled' ? 'canceled'
           : 'none'
+        // Un cambio de plan desde el portal de Stripe llega aquí.
+        const newPlan = planFromPriceId(subscription.items?.data?.[0]?.price?.id)
         if (userId) {
           await pool.query(
-            `UPDATE schule_subscriptions SET subscriptionStatus = ?, updatedAt = NOW() WHERE userId = ?`,
-            [mappedStatus, userId]
+            `UPDATE schule_subscriptions SET subscriptionStatus = ?, plan = COALESCE(?, plan), updatedAt = NOW() WHERE userId = ?`,
+            [mappedStatus, newPlan, userId]
           )
         } else {
           // Fallback: locate row by stripeSubscriptionId / stripeCustomerId
           await pool.query(
-            `UPDATE schule_subscriptions SET subscriptionStatus = ?, updatedAt = NOW() WHERE stripeSubscriptionId = ? OR stripeCustomerId = ?`,
-            [mappedStatus, subscription.id, subscription.customer]
+            `UPDATE schule_subscriptions SET subscriptionStatus = ?, plan = COALESCE(?, plan), updatedAt = NOW() WHERE stripeSubscriptionId = ? OR stripeCustomerId = ?`,
+            [mappedStatus, newPlan, subscription.id, subscription.customer]
           )
         }
         break
@@ -5019,7 +5217,8 @@ app.post('/api/stripe/webhook', express.raw({ type: 'application/json' }), async
       }
       case 'invoice.payment_failed': {
         const invoice = event.data.object
-        const subId = invoice.subscription
+        // El campo cambió de sitio en versiones recientes de la API de Stripe.
+        const subId = invoice.subscription || invoice.parent?.subscription_details?.subscription
         if (subId) {
           await pool.query(
             `UPDATE schule_subscriptions SET subscriptionStatus = 'past_due', updatedAt = NOW() WHERE stripeSubscriptionId = ?`,
@@ -5356,6 +5555,8 @@ for (const kursDir of ['deutscha1', 'deutscha2', 'deutschb1', 'deutschb2', 'deut
 }
 
 // Registro de los cuadernos (prueba para la garantía): server/heftProgress.js.
+const leads = setupLeads(app, { pool, sendEmail })
+
 const heftProgress = setupHeftProgress(app, {
   pool, authMiddleware, deutschC1RoleGate, subscriptionMiddleware, blockIfReadOnly, staffOnly, isExamStaff,
   aiRateLimit, aiDailyCap, gradeSchreibenCore, gradeSprechenCore, ANTHROPIC_API_KEY,

@@ -93,6 +93,13 @@ export default function ChatBot() {
         headers: authHeaders({ 'Content-Type': 'application/json' }),
         body: JSON.stringify({ message: msg, mode, history: newMessages.slice(-20) }),
       })
+      if (res.status === 403) {
+        const body = await res.json().catch(() => ({}))
+        if (body.code === 'hans_not_in_plan') {
+          setMessages(prev => [...prev, { role: 'assistant', content: 'Hans está incluido a partir del plan Con Profe. Puedes cambiar de plan desde tu perfil.' }])
+          return
+        }
+      }
       if (!res.ok) throw new Error()
       const data = await res.json()
       const assistantMsg = { role: 'assistant', content: data.reply }
