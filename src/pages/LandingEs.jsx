@@ -1,0 +1,500 @@
+import React, { useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
+import { motion } from 'framer-motion'
+import {
+  CheckCircle, ChevronRight, Star, Moon, Sun, ShieldCheck, Bot, BookOpen,
+  GraduationCap, RotateCw, Users, Mic, PenLine, Target, Zap,
+} from 'lucide-react'
+import Button from '../components/UI/Button'
+import Footer from '../components/Layout/Footer'
+import Logo from '../components/UI/Logo'
+import { useTheme } from '../context/ThemeContext'
+
+const API_URL = import.meta.env.VITE_API_URL || ''
+
+// Cifras del catálogo real (server/exerciseTotals.json y server/deutsch*/content).
+const STATS = [
+  { n: '770', label: 'ejercicios con corrección' },
+  { n: '202', label: 'lecciones en 5 cursos' },
+  { n: 'A1–C1', label: 'todos los niveles' },
+  { n: '24/7', label: 'Hans, tu profe de IA' },
+]
+
+const PAINS = [
+  'Entiendes bastante, pero cuando te toca hablar te quedas en blanco.',
+  'Las apps de vocabulario son entretenidas, pero no te preparan para un examen.',
+  'Fallas un ejercicio y nadie te explica por qué.',
+  'Una academia o un profesor particular no encajan en tu horario ni en tu bolsillo.',
+]
+
+const INCLUDED = [
+  { icon: BookOpen, title: '5 cursos completos, de A1 a C1', desc: '202 lecciones ordenadas paso a paso y 25 historias para leer en alemán.' },
+  { icon: Target, title: '770 ejercicios con corrección al instante', desc: 'Gramática, Lesen, Hören, Schreiben y Sprechen. En A1 y A2, la explicación de cada fallo está en español.' },
+  { icon: PenLine, title: 'Corrección de tus textos y de tu voz', desc: 'Escribes o hablas, y recibes tus errores corregidos, sugerencias y una respuesta modelo de tu nivel.' },
+  { icon: GraduationCap, title: 'Simulacros de examen', desc: 'Practica los cuatro módulos del certificado, Lesen, Hören, Schreiben y Sprechen, con nota por módulo.' },
+  { icon: RotateCw, title: 'Repaso de tus errores', desc: 'Lo que fallas vuelve a los pocos días, justo cuando toca repasarlo.' },
+  { icon: Bot, title: 'Hans, tu profe de IA', desc: 'Conoce tu progreso y tus errores, y responde a cualquier hora. Incluido desde el plan Con Profe.' },
+]
+
+const STEPS = [
+  { n: '1', title: 'Haz el test de nivel', desc: 'Gratis y sin tarjeta. En unos minutos sabes si estás en A1, B1 o C1.' },
+  { n: '2', title: 'Sigue tu ruta', desc: 'Schule te dice qué ejercicio toca hoy. Tú solo entras y practicas.' },
+  { n: '3', title: 'Pregunta y habla', desc: 'Hans resuelve tus dudas al momento y el Club te pone a hablar con personas reales.' },
+]
+
+// Schule va en la primera columna para que en móvil se vea sin desplazar la tabla.
+const COMPARE_COLS = ['Schule', 'Apps de idiomas', 'Academia', 'Profesor particular']
+const COMPARE_ROWS = [
+  ['Pensado para hispanohablantes', 'Sí', 'A veces', 'Depende', 'Depende'],
+  ['Te prepara para el examen', 'Sí', 'Rara vez', 'Sí', 'Sí'],
+  ['Corrige tus textos y tu voz', 'Sí', 'Rara vez', 'Sí', 'Sí'],
+  ['Disponible a cualquier hora', 'Sí', 'Sí', 'No', 'No'],
+  ['Conversación en vivo', 'Con el plan Habla', 'No', 'Sí', 'Sí'],
+  ['Precio', 'Desde 9 €/mes', 'Bajo', 'Alto', 'Muy alto'],
+]
+
+const PLANS = [
+  {
+    id: 'entrena', name: 'Entrena', tagline: 'Practica a tu ritmo',
+    price: '9', period: '/mes',
+    features: ['Los 5 cursos, de A1 a C1', '770 ejercicios con corrección', 'Corrección de textos y de voz', 'Simulacros de examen', 'Repaso de tus errores'],
+  },
+  {
+    id: 'profe', name: 'Con Profe', tagline: 'Tu profe de alemán 24/7', featured: true,
+    price: '15', period: '/mes', note: 'Son 0,50 € al día',
+    features: ['Todo lo de Entrena', 'Hans, tu profe de IA, a cualquier hora', 'Hans a pantalla completa, por chat o por voz', 'Hans conoce tu progreso y tus errores'],
+  },
+  {
+    id: 'habla', name: 'Habla', tagline: 'Habla alemán de verdad, cada sábado',
+    price: '145', period: '/mes',
+    features: ['Todo lo de Con Profe', 'Club de conversación en vivo', 'Profesor alemán nativo', 'Clase en grupo cada sábado a las 16:00'],
+  },
+  {
+    id: 'anual', name: 'Pase Anual', tagline: 'Un año entero de Schule + Hans',
+    price: '99', period: '/año', note: 'Equivale a 8,25 €/mes. Ahorras 81 € al año',
+    features: ['Todo lo de Con Profe', 'Un solo pago al año'],
+  },
+]
+
+const FAQ = [
+  { q: '¿Me sirve si empiezo de cero?', a: 'Sí. El curso A1 arranca desde tu primera frase en alemán, y en A1 y A2 las explicaciones de gramática están en español.' },
+  { q: '¿Para qué exámenes me prepara?', a: 'Los cursos y los simulacros siguen el formato de los certificados de alemán de A1 a C1, con sus cuatro módulos: Lesen, Hören, Schreiben y Sprechen.' },
+  { q: '¿Hans habla español?', a: 'Puedes escribirle en español. Hans responde en alemán adaptado a tu nivel y te traduce al español las palabras difíciles, para que practiques sin perderte.' },
+  { q: '¿Cómo funciona la garantía de 14 días?', a: 'Si en los primeros 14 días decides que Schule no es para ti, pides la devolución desde tu perfil con un clic y recuperas el 100 % de lo que pagaste. Sin preguntas.' },
+  { q: '¿Puedo cancelar cuando quiera?', a: 'Sí. Cancelas tú mismo desde tu perfil, sin llamadas ni correos.' },
+  { q: '¿Cuándo es el Club de conversación?', a: 'Cada sábado a las 16:00 (hora de Berlín), online y en vivo, en grupo y con un profesor alemán nativo. Está incluido en el plan Habla.' },
+  { q: '¿Funciona en el móvil?', a: 'Sí. Schule funciona en el navegador de tu móvil, tablet u ordenador, sin instalar nada.' },
+  { q: 'Ya soy alumno de Aprender-Aleman.de', a: 'Entonces Schule ya está incluido en tu curso. Entra desde tu plataforma de alumno.' },
+]
+
+function track(event, data = {}) {
+  window.dataLayer = window.dataLayer || []
+  window.dataLayer.push({ event, ...data })
+}
+
+function scrollToPlans(from) {
+  track('landing_cta_click', { cta: 'ver_planes', location: from })
+  document.getElementById('planes')?.scrollIntoView({ behavior: 'smooth' })
+}
+
+const fadeUp = { initial: { opacity: 0, y: 20 }, whileInView: { opacity: 1, y: 0 }, viewport: { once: true } }
+
+function SectionTitle({ kicker, children, sub }) {
+  return (
+    <div className="max-w-2xl mx-auto text-center mb-10">
+      {kicker && <p className="text-xs font-bold uppercase tracking-widest text-orange-500 mb-2">{kicker}</p>}
+      <h2 className="text-2xl sm:text-4xl font-extrabold leading-tight">{children}</h2>
+      {sub && <p className="mt-3 text-gray-500 dark:text-gray-400 sm:text-lg">{sub}</p>}
+    </div>
+  )
+}
+
+function GuaranteeLine({ className = '' }) {
+  return (
+    <p className={`flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-sm text-gray-500 dark:text-gray-400 ${className}`}>
+      <ShieldCheck size={16} className="text-green-500 shrink-0" />
+      <span>Garantía de devolución de 14 días · Cancelas cuando quieras</span>
+    </p>
+  )
+}
+
+function HeroDemo() {
+  return (
+    <div className="bg-white dark:bg-gray-800 rounded-3xl p-5 sm:p-6 shadow-2xl border border-orange-100 dark:border-gray-700 text-left">
+      <p className="text-xs font-bold uppercase tracking-wide text-gray-400 mb-3">Así se ve un ejercicio de A1</p>
+      <div className="bg-gray-50 dark:bg-gray-700/60 rounded-xl p-4 mb-3">
+        <p className="text-sm text-gray-500 dark:text-gray-400 mb-1">Completa la frase</p>
+        <p className="text-lg font-semibold">Ich ___ müde.</p>
+      </div>
+      <div className="grid grid-cols-2 gap-2 mb-3">
+        {['bin', 'bist', 'ist', 'sind'].map((opt, i) => (
+          <div key={opt} className={`p-2.5 rounded-xl text-center text-sm font-semibold ${i === 0 ? 'bg-green-500 text-white' : 'bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300'}`}>
+            {opt}{i === 0 && ' ✓'}
+          </div>
+        ))}
+      </div>
+      <div className="bg-green-50 dark:bg-green-900/30 border border-green-200 dark:border-green-800 rounded-xl p-3">
+        <p className="text-sm font-bold text-green-700 dark:text-green-300">¡Muy bien! (Sehr gut!)</p>
+        <p className="text-sm text-gray-600 dark:text-gray-300 mt-1">
+          Con «ich» (yo) usamos «bin». Conjugación completa: ich bin, du bist, er/sie/es ist…
+        </p>
+      </div>
+    </div>
+  )
+}
+
+function HansDemo() {
+  return (
+    <div className="bg-white dark:bg-gray-800 rounded-3xl p-5 shadow-xl border border-gray-200 dark:border-gray-700">
+      <div className="flex items-center gap-3 pb-3 mb-4 border-b border-gray-100 dark:border-gray-700">
+        <div className="w-10 h-10 rounded-full bg-gradient-to-br from-orange-400 to-amber-500 flex items-center justify-center text-white">
+          <Bot size={20} />
+        </div>
+        <div>
+          <p className="font-bold leading-tight">Hans</p>
+          <p className="text-xs text-gray-400">Ejemplo de conversación</p>
+        </div>
+      </div>
+      <div className="space-y-3 text-sm">
+        <div className="ml-auto max-w-[85%] bg-orange-500 text-white rounded-2xl rounded-br-md px-4 py-2.5">
+          ¿Por qué se dice «Ich bin müde» y no «Ich habe müde»?
+        </div>
+        <div className="max-w-[90%] bg-gray-100 dark:bg-gray-700 rounded-2xl rounded-bl-md px-4 py-2.5 leading-relaxed">
+          Gute Frage! «müde» ist ein Adjektiv (adjetivo). Mit Adjektiven benutzen wir <strong>sein</strong>: Ich <strong>bin</strong> müde.
+          Mit <strong>haben</strong> brauchst du ein Nomen (sustantivo): Ich <strong>habe</strong> Hunger.
+        </div>
+        <div className="ml-auto max-w-[85%] bg-orange-500 text-white rounded-2xl rounded-br-md px-4 py-2.5">
+          ¿Me pones dos frases para practicar?
+        </div>
+        <div className="max-w-[90%] bg-gray-100 dark:bg-gray-700 rounded-2xl rounded-bl-md px-4 py-2.5 leading-relaxed">
+          Gern! Ergänze (completa): 1) Ich ___ Durst. 2) Wir ___ glücklich.
+        </div>
+      </div>
+    </div>
+  )
+}
+
+function PlanCard({ plan }) {
+  const featured = !!plan.featured
+  return (
+    <div className={`relative flex flex-col rounded-3xl p-6 border ${featured
+      ? 'bg-gray-900 text-white border-orange-500 shadow-2xl order-first sm:order-none lg:-my-4 lg:py-10'
+      : 'bg-white dark:bg-gray-800 border-gray-200 dark:border-gray-700'}`}
+    >
+      {featured && (
+        <span className="absolute -top-3 left-1/2 -translate-x-1/2 bg-orange-500 text-white text-xs font-bold px-3 py-1 rounded-full whitespace-nowrap">
+          Recomendado
+        </span>
+      )}
+      <h3 className="text-xl font-extrabold">{plan.name}</h3>
+      <p className={`text-sm mt-1 lg:min-h-[2.5rem] ${featured ? 'text-orange-200' : 'text-gray-500 dark:text-gray-400'}`}>{plan.tagline}</p>
+      <p className="mt-5">
+        <span className="text-4xl font-extrabold">{plan.price} €</span>
+        <span className={`text-sm ${featured ? 'text-gray-300' : 'text-gray-500 dark:text-gray-400'}`}>{plan.period}</span>
+      </p>
+      <p className={`text-xs mt-1 min-h-[1rem] ${featured ? 'text-orange-200' : 'text-green-600 dark:text-green-400'} font-semibold`}>{plan.note || ''}</p>
+      <ul className="mt-5 space-y-2.5 text-sm flex-1">
+        {plan.features.map(f => (
+          <li key={f} className="flex items-start gap-2">
+            <CheckCircle size={16} className={`mt-0.5 shrink-0 ${featured ? 'text-orange-400' : 'text-green-500'}`} />
+            <span>{f}</span>
+          </li>
+        ))}
+      </ul>
+      <Link
+        to={`/registro?plan=${plan.id}`}
+        onClick={() => track('landing_cta_click', { cta: 'plan', plan: plan.id })}
+        className="mt-6"
+      >
+        <Button variant={featured ? 'primary' : 'secondary'} className="w-full">
+          Elegir {plan.name}
+        </Button>
+      </Link>
+      <p className={`text-[11px] text-center mt-3 ${featured ? 'text-gray-400' : 'text-gray-400'}`}>14 días de garantía</p>
+    </div>
+  )
+}
+
+export default function LandingEs() {
+  const { darkMode, toggleDarkMode } = useTheme()
+  const [reviews, setReviews] = useState([])
+
+  useEffect(() => {
+    document.title = 'Schule: aprende alemán de A1 a C1 con Hans, tu profe de IA'
+    fetch(`${API_URL}/api/reviews/public`)
+      .then(r => r.json())
+      .then(data => setReviews(Array.isArray(data.reviews) ? data.reviews : []))
+      .catch(() => {})
+  }, [])
+
+  // Solo reseñas reales. Con menos de tres, la sección no se muestra.
+  const showReviews = reviews.length >= 3
+  const avg = showReviews ? reviews.reduce((s, r) => s + r.rating, 0) / reviews.length : 0
+
+  return (
+    <div className="min-h-screen bg-white dark:bg-gray-900 text-gray-800 dark:text-gray-100 pb-20 sm:pb-0">
+      {/* Navegación */}
+      <nav className="sticky top-0 z-40 bg-white/95 dark:bg-gray-900/95 backdrop-blur border-b border-gray-200 dark:border-gray-700">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+          <div className="flex items-center gap-2 min-w-0">
+            <Logo size={32} />
+            <div className="leading-tight min-w-0">
+              <span className="font-extrabold text-orange-500 text-lg block">Schule</span>
+              <span className="hidden sm:block text-[11px] text-gray-400 -mt-1">Dein Online-Klassenraum</span>
+            </div>
+          </div>
+          <div className="flex items-center gap-2 sm:gap-3">
+            <button onClick={toggleDarkMode} className="p-2 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800 text-gray-500" aria-label={darkMode ? 'Activar modo claro' : 'Activar modo oscuro'}>
+              {darkMode ? <Sun size={20} /> : <Moon size={20} />}
+            </button>
+            <Link to="/login" className="text-sm font-semibold text-gray-600 dark:text-gray-300 hover:text-orange-500 transition-colors whitespace-nowrap">
+              Iniciar sesión
+            </Link>
+            <Button variant="primary" size="sm" onClick={() => scrollToPlans('nav')} className="hidden sm:inline-flex">Ver planes</Button>
+          </div>
+        </div>
+      </nav>
+
+      {/* Hero */}
+      <section className="max-w-6xl mx-auto px-4 sm:px-6 pt-10 sm:pt-16 pb-14 grid lg:grid-cols-2 gap-10 items-center">
+        <motion.div initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }} className="text-center lg:text-left">
+          <div className="inline-flex items-center gap-2 bg-orange-50 dark:bg-orange-900/30 text-orange-600 dark:text-orange-400 px-4 py-1.5 rounded-full text-sm font-semibold mb-5">
+            <Zap size={15} /> Para hispanohablantes · de A1 a C1
+          </div>
+          <h1 className="text-4xl sm:text-5xl font-extrabold leading-[1.1] mb-5">
+            Aprende alemán con un profe de IA que <span className="text-gradient">conoce tus errores</span>
+          </h1>
+          <p className="text-lg text-gray-500 dark:text-gray-400 mb-7 max-w-xl mx-auto lg:mx-0 leading-relaxed">
+            Ejercicios que te corrigen al instante, simulacros de examen y Hans, tu profe disponible a cualquier hora.
+            Todo en una sola plataforma, desde 9 € al mes.
+          </p>
+          <div className="flex flex-col sm:flex-row gap-3 justify-center lg:justify-start">
+            <Button variant="primary" size="lg" onClick={() => scrollToPlans('hero')} className="w-full sm:w-auto whitespace-nowrap">
+              Empezar ahora <ChevronRight size={20} className="ml-1" />
+            </Button>
+            <Link to="/test-de-nivel" onClick={() => track('landing_cta_click', { cta: 'test_nivel', location: 'hero' })}>
+              <Button variant="secondary" size="lg" className="w-full sm:w-auto whitespace-nowrap">Test de nivel gratis</Button>
+            </Link>
+          </div>
+          <GuaranteeLine className="mt-4 lg:justify-start" />
+        </motion.div>
+        <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} transition={{ delay: 0.2, duration: 0.5 }}>
+          <HeroDemo />
+        </motion.div>
+      </section>
+
+      {/* Cifras */}
+      <section className="border-y border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800/50">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 py-6 grid grid-cols-2 lg:grid-cols-4 gap-y-5 text-center">
+          {STATS.map(s => (
+            <div key={s.label}>
+              <p className="text-2xl sm:text-3xl font-extrabold text-orange-500">{s.n}</p>
+              <p className="text-xs sm:text-sm text-gray-500 dark:text-gray-400">{s.label}</p>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      {/* Dolores */}
+      <section className="max-w-4xl mx-auto px-4 sm:px-6 py-16">
+        <SectionTitle kicker="¿Te suena?">Estudiar alemán por tu cuenta suele acabar así</SectionTitle>
+        <div className="grid sm:grid-cols-2 gap-4">
+          {PAINS.map((p, i) => (
+            <motion.div key={p} {...fadeUp} transition={{ delay: i * 0.05 }} className="flex items-start gap-3 bg-gray-50 dark:bg-gray-800 rounded-2xl p-5">
+              <span className="text-xl leading-none mt-0.5" aria-hidden="true">😩</span>
+              <p className="text-gray-700 dark:text-gray-200">{p}</p>
+            </motion.div>
+          ))}
+        </div>
+        <p className="text-center text-lg font-semibold mt-8">
+          Schule junta lo que te falta: práctica diaria, alguien que te corrija y con quién hablar.
+        </p>
+      </section>
+
+      {/* Qué incluye */}
+      <section className="bg-gray-50 dark:bg-gray-800/50 py-16 px-4 sm:px-6">
+        <div className="max-w-6xl mx-auto">
+          <SectionTitle kicker="Todo lo que incluye" sub="Sin extras ocultos ni niveles de pago aparte.">
+            Una plataforma completa para llegar a tu certificado
+          </SectionTitle>
+          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-5">
+            {INCLUDED.map((f, i) => (
+              <motion.div key={f.title} {...fadeUp} transition={{ delay: i * 0.05 }} className="bg-white dark:bg-gray-800 rounded-2xl p-6 border border-gray-100 dark:border-gray-700">
+                <div className="w-11 h-11 rounded-xl bg-orange-100 dark:bg-orange-900/30 text-orange-500 flex items-center justify-center mb-4">
+                  <f.icon size={22} />
+                </div>
+                <h3 className="font-bold mb-1.5">{f.title}</h3>
+                <p className="text-sm text-gray-500 dark:text-gray-400 leading-relaxed">{f.desc}</p>
+              </motion.div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* Hans */}
+      <section className="max-w-6xl mx-auto px-4 sm:px-6 py-16 grid lg:grid-cols-2 gap-10 items-center">
+        <div>
+          <p className="text-xs font-bold uppercase tracking-widest text-orange-500 mb-2">Hans, dein KI-Lehrer</p>
+          <h2 className="text-2xl sm:text-4xl font-extrabold leading-tight mb-4">El profe que nunca se cansa de tus preguntas</h2>
+          <p className="text-gray-500 dark:text-gray-400 sm:text-lg mb-6">
+            Escríbele en español o en alemán, a las 7 de la mañana o a medianoche. Hans te responde en un alemán
+            adaptado a tu nivel y te traduce lo difícil.
+          </p>
+          <ul className="space-y-3">
+            {[
+              [Bot, 'Sabe en qué nivel estás y qué ejercicios has fallado.'],
+              [Mic, 'Puedes hablarle por voz y practicar la conversación.'],
+              [PenLine, 'Te explica la gramática con ejemplos y te pone frases para practicar.'],
+            ].map(([Icon, text]) => (
+              <li key={text} className="flex items-start gap-3">
+                <span className="w-8 h-8 rounded-lg bg-orange-100 dark:bg-orange-900/30 text-orange-500 flex items-center justify-center shrink-0"><Icon size={16} /></span>
+                <span className="pt-1">{text}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+        <motion.div {...fadeUp}><HansDemo /></motion.div>
+      </section>
+
+      {/* Club de conversación */}
+      <section className="bg-gray-900 text-white py-16 px-4 sm:px-6">
+        <div className="max-w-3xl mx-auto text-center">
+          <div className="w-14 h-14 rounded-2xl bg-orange-500 flex items-center justify-center mx-auto mb-5"><Users size={26} /></div>
+          <p className="text-xs font-bold uppercase tracking-widest text-orange-400 mb-2">Club de conversación</p>
+          <h2 className="text-2xl sm:text-4xl font-extrabold leading-tight mb-4">
+            Para aprender alemán de verdad necesitas hablar más alemán, con más personas
+          </h2>
+          <p className="text-gray-300 sm:text-lg mb-6">
+            Cada sábado a las 16:00 te conectas a una clase en vivo con un profesor alemán nativo y otros
+            estudiantes como tú. Hablas, te equivocas, te corrigen y vuelves a hablar.
+          </p>
+          <p className="text-sm text-orange-300 font-semibold">Incluido en el plan Habla</p>
+        </div>
+      </section>
+
+      {/* Cómo funciona */}
+      <section className="max-w-5xl mx-auto px-4 sm:px-6 py-16">
+        <SectionTitle kicker="Cómo funciona">Tres pasos y diez minutos al día</SectionTitle>
+        <div className="grid sm:grid-cols-3 gap-6">
+          {STEPS.map(s => (
+            <div key={s.n} className="text-center">
+              <div className="w-12 h-12 rounded-full bg-orange-500 text-white font-extrabold text-lg flex items-center justify-center mx-auto mb-4">{s.n}</div>
+              <h3 className="font-bold mb-1.5">{s.title}</h3>
+              <p className="text-sm text-gray-500 dark:text-gray-400 leading-relaxed">{s.desc}</p>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      {/* Comparativa */}
+      <section className="bg-gray-50 dark:bg-gray-800/50 py-16 px-4 sm:px-6">
+        <div className="max-w-5xl mx-auto">
+          <SectionTitle kicker="Comparado con lo habitual">Lo mejor de cada opción, en una sola</SectionTitle>
+          <div className="overflow-x-auto rounded-2xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800">
+            <table className="w-full text-sm min-w-[640px]">
+              <thead>
+                <tr className="text-left">
+                  <th className="p-4" />
+                  {COMPARE_COLS.map((c, i) => (
+                    <th key={c} className={`p-4 font-bold ${i === 0 ? 'text-orange-500 bg-orange-50 dark:bg-orange-900/20' : 'text-gray-500 dark:text-gray-400'}`}>{c}</th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {COMPARE_ROWS.map(([label, ...cells]) => (
+                  <tr key={label} className="border-t border-gray-100 dark:border-gray-700">
+                    <td className="p-4 font-semibold">{label}</td>
+                    {cells.map((cell, i) => (
+                      <td key={i} className={`p-4 ${i === 0 ? 'font-bold bg-orange-50 dark:bg-orange-900/20' : 'text-gray-500 dark:text-gray-400'}`}>{cell}</td>
+                    ))}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      {/* Planes */}
+      <section id="planes" className="max-w-6xl mx-auto px-4 sm:px-6 py-16 scroll-mt-20">
+        <SectionTitle kicker="Planes" sub="Todos con 14 días de garantía. Cancelas cuando quieras, tú mismo, desde tu perfil.">
+          Elige cómo quieres aprender
+        </SectionTitle>
+        <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-5 lg:items-stretch lg:py-4">
+          {PLANS.map(p => <PlanCard key={p.id} plan={p} />)}
+        </div>
+        <p className="text-center text-sm text-gray-500 dark:text-gray-400 mt-8">
+          ¿Aún no lo tienes claro?{' '}
+          <Link to="/test-de-nivel" className="font-semibold text-orange-500 hover:underline" onClick={() => track('landing_cta_click', { cta: 'test_nivel', location: 'planes' })}>
+            Haz primero el test de nivel, es gratis
+          </Link>
+        </p>
+      </section>
+
+      {/* Reseñas reales */}
+      {showReviews && (
+        <section className="bg-orange-50 dark:bg-gray-800 py-16 px-4 sm:px-6">
+          <div className="max-w-5xl mx-auto">
+            <SectionTitle kicker="Lo que dicen nuestros alumnos">Opiniones de quienes ya estudian con Schule</SectionTitle>
+            <p className="flex items-center justify-center gap-2 text-sm text-gray-500 dark:text-gray-400 -mt-6 mb-8">
+              <span className="flex">{[1, 2, 3, 4, 5].map(n => <Star key={n} size={14} className={n <= Math.round(avg) ? 'fill-orange-400 text-orange-400' : 'text-gray-300'} />)}</span>
+              <strong>{avg.toFixed(1)}</strong> · {reviews.length} opiniones
+            </p>
+            <div className="grid md:grid-cols-3 gap-5">
+              {reviews.slice(0, 6).map((t, i) => (
+                <div key={i} className="bg-white dark:bg-gray-700 rounded-2xl p-6 shadow-sm">
+                  <div className="flex gap-0.5 mb-3">{[1, 2, 3, 4, 5].map(n => <Star key={n} size={15} className={n <= t.rating ? 'fill-orange-400 text-orange-400' : 'text-gray-300'} />)}</div>
+                  <p className="text-sm text-gray-600 dark:text-gray-300 italic mb-4">«{t.comment}»</p>
+                  <p className="font-bold">{t.name}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
+
+      {/* Garantía */}
+      <section className="max-w-3xl mx-auto px-4 sm:px-6 py-16">
+        <div className="rounded-3xl border-2 border-green-500/40 bg-green-50 dark:bg-green-900/20 p-8 text-center">
+          <ShieldCheck size={44} className="text-green-500 mx-auto mb-4" />
+          <h2 className="text-2xl sm:text-3xl font-extrabold mb-3">Pruébalo 14 días. Si no te convence, te devolvemos el 100 %</h2>
+          <p className="text-gray-600 dark:text-gray-300 sm:text-lg">
+            Sin formularios y sin tener que dar explicaciones: pides la devolución desde tu perfil con un clic.
+            Y si te quedas, cancelas el día que quieras.
+          </p>
+        </div>
+      </section>
+
+      {/* Preguntas frecuentes */}
+      <section className="max-w-3xl mx-auto px-4 sm:px-6 pb-16">
+        <SectionTitle kicker="Preguntas frecuentes">Antes de empezar</SectionTitle>
+        <div className="space-y-3">
+          {FAQ.map(item => (
+            <details key={item.q} className="group rounded-2xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 px-5 py-4">
+              <summary className="flex items-center justify-between gap-4 cursor-pointer list-none font-semibold">
+                {item.q}
+                <ChevronRight size={18} className="shrink-0 text-gray-400 transition-transform group-open:rotate-90" />
+              </summary>
+              <p className="mt-3 text-sm text-gray-600 dark:text-gray-300 leading-relaxed">{item.a}</p>
+            </details>
+          ))}
+        </div>
+      </section>
+
+      {/* CTA final */}
+      <section className="py-16 px-4 sm:px-6 text-center bg-gradient-to-r from-orange-500 to-orange-600">
+        <h2 className="text-3xl sm:text-4xl font-extrabold text-white mb-3">Los geht's. Empieza hoy.</h2>
+        <p className="text-orange-100 mb-7 text-lg max-w-xl mx-auto">Diez minutos al día, un profe que conoce tus errores y 14 días para decidir si es para ti.</p>
+        <Button variant="dark" size="xl" onClick={() => scrollToPlans('final')}>Ver planes</Button>
+        <p className="text-orange-100 text-sm mt-4">Garantía de devolución de 14 días · Cancelas cuando quieras</p>
+      </section>
+
+      <Footer />
+
+      {/* CTA fijo en móvil */}
+      <div className="sm:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 dark:bg-gray-900/95 backdrop-blur border-t border-gray-200 dark:border-gray-700 px-4 py-3">
+        <Button variant="primary" className="w-full" onClick={() => scrollToPlans('sticky')}>Ver planes · 14 días de garantía</Button>
+      </div>
+    </div>
+  )
+}

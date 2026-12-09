@@ -8,6 +8,7 @@ import { initNativeBridge } from './utils/nativeBridge'
 
 import ErrorBoundary from './components/ErrorBoundary'
 import Landing from './pages/Landing'
+import LandingEs from './pages/LandingEs'
 import Login from './pages/Login'
 import Register from './pages/Register'
 import Dashboard from './pages/Dashboard'
@@ -184,6 +185,8 @@ function AppRoutes() {
       <TrialBanner />
       <Routes>
         <Route path="/" element={<Landing />} />
+        {/* Nueva landing en español. Vista previa hasta que existan los planes y la devolución. */}
+        <Route path="/nueva" element={<LandingEs />} />
         <Route path="/auto-login" element={<AutoLogin />} />
         <Route path="/pricing" element={<Pricing />} />
         {/* Public level test — funnel for new users */}

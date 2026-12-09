@@ -71,6 +71,7 @@ export default function AppSidebar() {
   const path = location.pathname
   const hidden = (
     path === '/' ||
+    path === '/nueva' ||
     path === '/login' ||
     path === '/registro' ||
     path === '/pricing' ||
