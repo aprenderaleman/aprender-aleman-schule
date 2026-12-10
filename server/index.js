@@ -147,6 +147,11 @@ const normalizePlan = p => {
   const key = PLAN_ALIASES[p] || p
   return Object.hasOwn(PLAN_PRICES, key) ? key : null
 }
+// La cuenta de Stripe es compartida con la academia: el webhook recibe también
+// sus pagos. Solo son de Schule las suscripciones marcadas como tales o cuyo
+// precio es uno de los planes.
+const isSchuleSubscription = s =>
+  s?.metadata?.product_family === 'schule' || !!planFromPriceId(s?.items?.data?.[0]?.price?.id)
 const planFromPriceId = id => Object.keys(PLAN_PRICES).find(k => PLAN_PRICES[k] && PLAN_PRICES[k] === id) || null
 // La oferta nueva (cuatro planes, sin prueba gratis para cuentas nuevas) se
 // activa sola cuando los cuatro precios están configurados. Hasta entonces
@@ -4162,8 +4167,8 @@ app.post('/api/stripe/create-checkout', authMiddleware, async (req, res) => {
       line_items: [{ price: priceId, quantity: 1 }],
       success_url: `${frontendUrl}/dashboard?payment=success&plan=${plan}`,
       cancel_url: `${frontendUrl}/pricing?payment=canceled`,
-      metadata: { userId, plan },
-      subscription_data: { metadata: { userId, plan } },
+      metadata: { userId, plan, product_family: 'schule' },
+      subscription_data: { metadata: { userId, plan, product_family: 'schule' } },
       allow_promotion_codes: true,
       locale: 'es',
     })
@@ -4233,6 +4238,9 @@ app.post('/api/stripe/refund', authMiddleware, blockIfReadOnly, async (req, res)
     }
 
     try {
+      // Nunca devolver un cobro que no sea de Schule.
+      const stripeSub = await stripe.subscriptions.retrieve(sub.stripeSubscriptionId)
+      if (!isSchuleSubscription(stripeSub)) throw new Error('subscription is not a Schule plan')
       const since = Number(sub.subscribedTs) - 3600
       const charges = await stripe.charges.list({ customer: sub.stripeCustomerId, created: { gte: since }, limit: 20 })
       let refundedCents = 0
@@ -5188,6 +5196,14 @@ app.post('/api/stripe/webhook', express.raw({ type: 'application/json' }), async
     switch (event.type) {
       case 'checkout.session.completed': {
         const session = event.data.object
+        // Pagos que no son de Schule (la academia usa la misma cuenta): fuera.
+        let checkoutSub = null
+        if (session.metadata?.product_family !== 'schule') {
+          if (!session.subscription) break
+          try { checkoutSub = await stripe.subscriptions.retrieve(session.subscription) }
+          catch (e) { console.warn('Webhook: could not load subscription:', e.message); break }
+          if (!isSchuleSubscription(checkoutSub)) break
+        }
         // userId comes from either:
         //   - session.metadata.userId (our own create-checkout flow), OR
         //   - session.client_reference_id (Stripe Payment Link with ?client_reference_id=...)
@@ -5203,8 +5219,8 @@ app.post('/api/stripe/webhook', express.raw({ type: 'application/json' }), async
           let plan = normalizePlan(session.metadata?.plan)
           if (!plan) {
             try {
-              const s = await stripe.subscriptions.retrieve(session.subscription)
-              plan = planFromPriceId(s.items?.data?.[0]?.price?.id)
+              const s = checkoutSub || await stripe.subscriptions.retrieve(session.subscription)
+              plan = normalizePlan(s.metadata?.plan) || planFromPriceId(s.items?.data?.[0]?.price?.id)
             } catch (e) { console.warn('Could not resolve plan from subscription:', e.message) }
           }
           // Auto-create the schule_subscriptions row if missing (Payment Link
@@ -5232,6 +5248,7 @@ app.post('/api/stripe/webhook', express.raw({ type: 'application/json' }), async
       }
       case 'customer.subscription.updated': {
         const subscription = event.data.object
+        if (!isSchuleSubscription(subscription)) break
         let userId = subscription.metadata?.userId
         const status = subscription.status // active, past_due, canceled, etc.
         const mappedStatus = ['active', 'trialing'].includes(status) ? status
@@ -5257,6 +5274,7 @@ app.post('/api/stripe/webhook', express.raw({ type: 'application/json' }), async
       }
       case 'customer.subscription.deleted': {
         const subscription = event.data.object
+        if (!isSchuleSubscription(subscription)) break
         let userId = subscription.metadata?.userId
         if (userId) {
           await pool.query(
