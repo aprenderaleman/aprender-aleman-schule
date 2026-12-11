@@ -1,6 +1,40 @@
-import React from 'react'
-import { CheckCircle, Loader2 } from 'lucide-react'
+import React, { useState } from 'react'
+import { CheckCircle, Loader2, Info } from 'lucide-react'
 import Button from './Button'
+
+// Ventaja con explicación: el cuadro se abre al pasar el ratón, al enfocar con
+// el teclado y al tocar (en móvil no hay hover).
+function FeatureWithInfo({ label, info, featured }) {
+  const [open, setOpen] = useState(false)
+  return (
+    <span
+      className="relative inline-block"
+      onMouseEnter={() => setOpen(true)}
+      onMouseLeave={() => setOpen(false)}
+    >
+      <button
+        type="button"
+        aria-expanded={open}
+        onClick={() => setOpen(o => !o)}
+        onFocus={() => setOpen(true)}
+        onBlur={() => setOpen(false)}
+        className={`inline-flex items-center gap-1 text-left font-semibold underline decoration-dotted underline-offset-4 cursor-help ${featured ? 'decoration-orange-300' : 'decoration-orange-500'}`}
+      >
+        {label}
+        <Info size={14} className="shrink-0 text-orange-500" />
+      </button>
+      {open && (
+        <span
+          role="tooltip"
+          className="absolute z-30 left-0 bottom-full mb-2 w-64 max-w-[75vw] rounded-xl bg-gray-900 text-white text-xs font-normal leading-relaxed p-3 shadow-xl border border-white/10"
+        >
+          <span className="block font-bold text-orange-300 mb-1">¿Qué es el Club de conversación?</span>
+          {info}
+        </span>
+      )}
+    </span>
+  )
+}
 
 // Tarjeta de un plan. `onChoose` recibe el plan; `disabled` y `loading`
 // controlan el botón mientras se abre el pago.
@@ -25,9 +59,9 @@ export default function PlanCard({ plan, onChoose, loading = false, disabled = f
       <p className={`text-xs mt-1 min-h-[1rem] ${featured ? 'text-orange-200' : 'text-green-600 dark:text-green-400'} font-semibold`}>{plan.note || ''}</p>
       <ul className="mt-5 space-y-2.5 text-sm flex-1">
         {plan.features.map(f => (
-          <li key={f} className="flex items-start gap-2">
+          <li key={f.label || f} className="flex items-start gap-2">
             <CheckCircle size={16} className={`mt-0.5 shrink-0 ${featured ? 'text-orange-400' : 'text-green-500'}`} />
-            <span>{f}</span>
+            {f.info ? <FeatureWithInfo label={f.label} info={f.info} featured={featured} /> : <span>{f}</span>}
           </li>
         ))}
       </ul>

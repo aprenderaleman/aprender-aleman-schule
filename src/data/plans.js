@@ -4,6 +4,10 @@ import { useEffect, useState } from 'react'
 
 const API_URL = import.meta.env.VITE_API_URL || ''
 
+// Una ventaja puede ser un texto o { label, info }: `info` se muestra en un
+// cuadro al pasar el ratón (o al tocar, en móvil).
+export const CLUB_INFO = 'Una clase en vivo por videollamada, en grupo, con un profesor alemán nativo. Cada sábado a las 16:00 (hora de Berlín), 50 minutos solo para hablar. Te apuntas a los sábados que quieras desde tu cuenta.'
+
 export const PLANS = [
   {
     id: 'entrena', name: 'Entrena', tagline: 'Practica a tu ritmo',
@@ -18,7 +22,7 @@ export const PLANS = [
   {
     id: 'habla', name: 'Habla', tagline: 'Habla alemán de verdad, cada sábado',
     price: '145', value: 145, period: '/mes',
-    features: ['Todo lo de Con Profe', 'Club de conversación en vivo', 'Profesor alemán nativo', 'Clase en grupo cada sábado a las 16:00'],
+    features: ['Todo lo de Con Profe', { label: 'Club de conversación en vivo', info: CLUB_INFO }, 'Profesor alemán nativo', 'Clase en grupo cada sábado a las 16:00'],
   },
   {
     id: 'anual', name: 'Pase Anual', tagline: 'Un año entero de Schule + Hans',
