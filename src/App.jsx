@@ -1,5 +1,5 @@
 import React, { lazy, Suspense, useEffect } from 'react'
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
+import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom'
 import { AuthProvider, useAuth } from './context/AuthContext'
 import { ProgressProvider } from './context/ProgressContext'
 import { ThemeProvider } from './context/ThemeContext'
@@ -9,7 +9,7 @@ import { initNativeBridge } from './utils/nativeBridge'
 import ErrorBoundary from './components/ErrorBoundary'
 import Landing from './pages/Landing'
 import LandingEs from './pages/LandingEs'
-import { usePlansStatus } from './data/plans'
+import { usePlansStatus, trackPageView } from './data/plans'
 import OpenHans from './pages/OpenHans'
 import AvisoLegal from './pages/legal/AvisoLegal'
 import Privacidad from './pages/legal/Privacidad'
@@ -191,10 +191,18 @@ function GlobalShortcutsBinder() {
   return null
 }
 
+// Cuenta las visitas a las páginas públicas del embudo de venta.
+function FunnelTracker() {
+  const { pathname } = useLocation()
+  useEffect(() => { trackPageView(pathname) }, [pathname])
+  return null
+}
+
 function AppRoutes() {
   return (
     <>
       <GlobalShortcutsBinder />
+      <FunnelTracker />
       <TrialBanner />
       <Routes>
         <Route path="/" element={<HomeRoute />} />

@@ -42,9 +42,53 @@ export const PLANS = [
 
 export const getPlan = id => PLANS.find(p => p.id === id) || null
 
+// Origen de la visita (campaña o web de procedencia). Se guarda el primero
+// que se ve en este navegador, sin identificar a la persona, para saber de
+// qué anuncio viene una compra aunque ocurra días después.
+const ATTR_KEY = 'schule_origen'
+function attribution() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(ATTR_KEY) || 'null')
+    if (saved && Date.now() - saved.t < 30 * 86_400_000) return saved
+    const q = new URLSearchParams(window.location.search)
+    let source = q.get('utm_source'), medium = q.get('utm_medium')
+    const campaign = q.get('utm_campaign')
+    if (!source && q.get('gclid')) { source = 'google'; medium = medium || 'cpc' }
+    if (!source && q.get('fbclid')) { source = 'meta'; medium = medium || 'paid' }
+    if (!source && document.referrer) {
+      const host = new URL(document.referrer).hostname.replace(/^www\./, '')
+      if (host && host !== window.location.hostname) { source = host; medium = 'referral' }
+    }
+    const a = { source: source || null, medium: medium || null, campaign: campaign || null, t: Date.now() }
+    localStorage.setItem(ATTR_KEY, JSON.stringify(a))
+    return a
+  } catch { return {} }
+}
+
+// Eventos que también se guardan en el servidor para el panel de marketing.
+const SERVER_EVENTS = { page_view: 'page_view', landing_cta_click: 'cta_click', generate_lead: 'lead', sign_up: 'signup', begin_checkout: 'begin_checkout', purchase: 'purchase' }
+
 export function track(event, data = {}) {
-  window.dataLayer = window.dataLayer || []
-  window.dataLayer.push({ event, ...data })
+  if (event !== 'page_view') {
+    window.dataLayer = window.dataLayer || []
+    window.dataLayer.push({ event, ...data })
+  }
+  const serverEvent = SERVER_EVENTS[event]
+  if (!serverEvent) return
+  try {
+    const a = attribution()
+    fetch(`${API_URL}/api/t`, {
+      method: 'POST', keepalive: true,
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ event: serverEvent, path: window.location.pathname, plan: data.plan || null, source: a.source, medium: a.medium, campaign: a.campaign }),
+    }).catch(() => {})
+  } catch { /* la medición nunca debe romper la página */ }
+}
+
+// Páginas públicas del embudo cuyas visitas se cuentan.
+const FUNNEL_PATHS = ['/', '/nueva', '/test-de-nivel', '/pricing', '/registro']
+export function trackPageView(pathname) {
+  if (FUNNEL_PATHS.includes(pathname)) track('page_view')
 }
 
 // Estado de la oferta en el servidor: `live` es true cuando los cuatro planes

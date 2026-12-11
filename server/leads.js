@@ -10,7 +10,9 @@ import cron from 'node-cron'
 
 const FRONTEND_URL = (process.env.FRONTEND_URL || 'https://schule.aprender-aleman.de').replace(/\/$/, '')
 const API_URL = (process.env.PUBLIC_API_URL || 'https://api-schule.aprender-aleman.de').replace(/\/$/, '')
-const SEQUENCE_ENABLED = process.env.LEAD_SEQUENCE_ENABLED === 'true'
+// Textos aprobados el 2026-12-11: la secuencia corre salvo que se apague
+// expresamente con LEAD_SEQUENCE_ENABLED=false.
+const SEQUENCE_ENABLED = process.env.LEAD_SEQUENCE_ENABLED !== 'false'
 
 const NEXT_LEVEL = { A1: 'A2', A2: 'B1', B1: 'B2', B2: 'C1', C1: 'C2' }
 const LEVEL_MEANING = {
@@ -183,16 +185,21 @@ export function setupLeads(app, { pool, sendEmail }) {
       const [leads] = await pool.query(
         `SELECT l.* FROM schule_leads l
          WHERE l.consent = 1 AND l.unsubscribedAt IS NULL AND l.sequenceStep < ?
-           AND NOT EXISTS (
-             SELECT 1 FROM users u JOIN schule_subscriptions s ON s.userId = u.id
-             WHERE u.email = l.email AND (s.subscriptionStatus = 'active' OR s.ssoUser = 1)
-           )
+           AND (l.lastEmailAt IS NULL OR l.lastEmailAt < DATE_SUB(NOW(), INTERVAL 20 HOUR))
          ORDER BY l.createdAt ASC LIMIT 200`,
         [SEQUENCE.length]
       )
+      // Quien ya es suscriptor o alumno de la academia no recibe la secuencia.
+      // Se cruza en memoria para no depender del cotejamiento de las tablas.
+      const [members] = leads.length ? await pool.query(
+        `SELECT LOWER(u.email) AS email FROM users u JOIN schule_subscriptions s ON s.userId = u.id
+          WHERE s.subscriptionStatus = 'active' OR s.ssoUser = 1`
+      ) : [[]]
+      const memberEmails = new Set(members.map(m => m.email))
       let sent = 0
       for (const lead of leads) {
         if (sent >= 50) break
+        if (memberEmails.has(String(lead.email).toLowerCase())) continue
         const [days, template] = SEQUENCE[lead.sequenceStep]
         if (Date.now() - new Date(lead.createdAt).getTime() < days * 86400000) continue
         const mail = template(lead)

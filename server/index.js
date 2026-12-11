@@ -23,6 +23,7 @@ import { setupExamReview } from './examReview.js'
 import { setupHeftProgress } from './heftProgress.js'
 import { setupLeads } from './leads.js'
 import { setupClub } from './club.js'
+import { setupAnalytics } from './analytics.js'
 import { LEVEL_TEST_QUESTIONS, computeLevel as computeLevelTestLevel } from './level-test-bank.js'
 import { getCourseIndex as getC1Index, getLesson as getC1Lesson } from './deutschc1/index.js'
 import { getCourseIndex as getB2Index, getLesson as getB2Lesson } from './deutschb2/index.js'
@@ -5632,6 +5633,7 @@ for (const kursDir of ['deutscha1', 'deutscha2', 'deutschb1', 'deutschb2', 'deut
 // Registro de los cuadernos (prueba para la garantía): server/heftProgress.js.
 const leads = setupLeads(app, { pool, sendEmail })
 const club = setupClub({ pool, b2c, notifyClubSignup })
+setupAnalytics(app, { pool, authMiddleware, adminMiddleware, planPriceEur: { entrena: 9, profe: 15, habla: 145, anual: 99 } })
 
 const heftProgress = setupHeftProgress(app, {
   pool, authMiddleware, deutschC1RoleGate, subscriptionMiddleware, blockIfReadOnly, staffOnly, isExamStaff,

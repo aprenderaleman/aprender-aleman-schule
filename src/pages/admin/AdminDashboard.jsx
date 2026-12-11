@@ -7,6 +7,8 @@ import {
   XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend
 } from 'recharts'
 
+import MarketingPanel from '../../components/Dashboard/MarketingPanel'
+
 const API_URL = import.meta.env.VITE_API_URL || ''
 
 function getAuthHeaders() {
@@ -193,6 +195,8 @@ export default function AdminDashboard() {
           Übersicht über die wichtigsten Kennzahlen und Aktivitäten der Plattform.
         </p>
       </motion.div>
+
+      <MarketingPanel />
 
       {/* Stats Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
