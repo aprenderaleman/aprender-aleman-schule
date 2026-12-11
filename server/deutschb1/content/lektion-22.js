@@ -16,7 +16,7 @@ export default {
       eyebrow: 'Lernziele',
       items: [
         'formelle Kurztexte verstehen: Hausordnung, Aushang, Mitteilung vom Amt',
-        'die Struktur **sein + zu + Infinitiv** verstehen (*ist zu trennen* = man muss trennen)',
+        'die Struktur **sein + zu + Infinitiv** beim Lesen erkennen (*ist zu trennen* = man muss trennen) — nur verstehen, nicht selbst bilden',
         'Verbots- und Erlaubnis-Wortschatz erkennen (*gestattet, verboten, erlaubt*)',
         'alle fünf Teile des Moduls Lesen im Überblick wiederholen',
       ],
@@ -55,7 +55,7 @@ export default {
         {
           badge: 'sein + zu',
           titel: 'Die wichtigste Struktur',
-          text: '__sein + zu + Infinitiv__ = müssen (oder nicht dürfen):\n„Der Müll **ist zu trennen**.“ = Man **muss** den Müll trennen.\n„Das Tor **ist geschlossen zu halten**.“ = Man **muss** es geschlossen halten.',
+          text: '__sein + zu + Infinitiv__ = müssen (oder nicht dürfen):\n„Der Müll **ist zu trennen**.“ = Man **muss** den Müll trennen.\n„Das Tor **ist geschlossen zu halten**.“ = Man **muss** es geschlossen halten.\nIn B1 musst du die Struktur nur **verstehen**: Sie steht oft in Hausordnungen und Briefen vom Amt. Selbst bilden lernst du sie erst in B2. ~~En B1 basta con reconocerla al leer; formarla tú es tema de B2.~~',
         },
         {
           badge: 'erlaubt?',
@@ -92,7 +92,17 @@ export default {
         { text: '„Der Antrag **ist bis zum 31. Mai einzureichen**.“', gl: '— man muss ihn vor dem 1. Juni abgeben' },
         { text: '„Fahrräder **sind im Fahrradkeller abzustellen**.“', gl: '— Fahrräder gehören in den Keller, nirgendwo sonst' },
         { text: '„Die Waschküche **ist nach der Benutzung zu reinigen**.“', gl: '— danach sauber machen: Pflicht' },
+        { text: '„Der Hof **ist** nachts **nicht zu betreten**.“', gl: '— man darf nachts nicht in den Hof gehen' },
+      ],
+    },
+    {
+      type: 'beispiele',
+      kicker: 'erlaubt?',
+      titel: 'Verbot und Erlaubnis — ohne „zu“',
+      items: [
         { text: '„Haustiere **sind** in der Anlage **nicht gestattet**.“', gl: '— verboten, formell gesagt' },
+        { text: '„Grillen **ist** auf dem Balkon **untersagt**.“', gl: '— man darf dort nicht grillen' },
+        { text: '„Das Abstellen von Fahrrädern **ist** im Keller **gestattet**.“', gl: '— im Keller darf man sie abstellen' },
       ],
     },
 
