@@ -229,7 +229,7 @@ export default function LandingEs() {
             <Button variant="primary" size="lg" onClick={() => scrollToPlans('hero')} className="w-full sm:w-auto whitespace-nowrap">
               Empezar ahora <ChevronRight size={20} className="ml-1" />
             </Button>
-            <Link to="/test-de-nivel" onClick={() => track('landing_cta_click', { cta: 'test_nivel', location: 'hero' })}>
+            <Link to="/test-de-nivel" target="_blank" rel="noopener" onClick={() => track('landing_cta_click', { cta: 'test_nivel', location: 'hero' })}>
               <Button variant="secondary" size="lg" className="w-full sm:w-auto whitespace-nowrap">Test de nivel gratis</Button>
             </Link>
           </div>
@@ -416,7 +416,7 @@ export default function LandingEs() {
         </div>
         <p className="text-center text-sm text-gray-500 dark:text-gray-400 mt-8">
           ¿Aún no lo tienes claro?{' '}
-          <Link to="/test-de-nivel" className="font-semibold text-orange-500 hover:underline" onClick={() => track('landing_cta_click', { cta: 'test_nivel', location: 'planes' })}>
+          <Link to="/test-de-nivel" target="_blank" rel="noopener" className="font-semibold text-orange-500 hover:underline" onClick={() => track('landing_cta_click', { cta: 'test_nivel', location: 'planes' })}>
             Haz primero el test de nivel, es gratis
           </Link>
         </p>
