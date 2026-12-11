@@ -3,7 +3,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
 import {
   Home, BookOpen, Layers, GraduationCap, BarChart2, Trophy, User,
-  Target, CreditCard, LogOut, X, Zap, Bot, ExternalLink, Library, ClipboardCheck, RotateCw,
+  Target, CreditCard, LogOut, X, Zap, Bot, ExternalLink, Library, ClipboardCheck, RotateCw, Users,
 } from 'lucide-react'
 import { isReviewStaff, usePendingExamReviews } from '../../utils/examReviews'
 import { useSrsCount } from '../../utils/srsCount'
@@ -25,6 +25,8 @@ const NAV_ITEMS = [
   { to: '/logros',        icon: Trophy,         label: 'Erfolge' },
   { href: 'https://hans.aprender-aleman.de', icon: Bot, label: 'Hans (KI-Lehrer)', external: true },
 ]
+
+const CLUB_ITEM = { href: 'https://b2c.aprender-aleman.de', icon: Users, label: 'Club de conversación', external: true }
 
 // Solo equipo docente (teacher, admin, superadmin): va justo tras «Prüfungen».
 const STAFF_REVIEW_ITEM = { to: '/revision-examenes', icon: ClipboardCheck, label: 'Revisión de exámenes', staffReview: true }
@@ -64,12 +66,16 @@ export default function AppSidebar() {
 
   if (!user) return null
 
-  // El plan Entrena no incluye a Hans.
+  // El plan Schule (9 €) no incluye a Hans.
   const noHans = user.subscription?.hasHans === false
   const navItems = isReviewStaff(user.role)
     ? NAV_ITEMS.flatMap(item => (item.to === '/pruefungen' ? [item, STAFF_REVIEW_ITEM, STAFF_HEFT_ITEM] : [item]))
-    : NAV_ITEMS.filter(item => !(noHans && item.external))
-        .map(item => (item.external && user.subscription?.paid ? { ...item, href: '/abrir-hans' } : item))
+    : [
+        ...NAV_ITEMS.filter(item => !(noHans && item.external))
+          .map(item => (item.external && user.subscription?.paid ? { ...item, href: '/abrir-hans' } : item)),
+        // El Club vive en la plataforma de la academia: solo para el plan con Club.
+        ...(user.subscription?.hasClub ? [CLUB_ITEM] : []),
+      ]
 
   const path = location.pathname
   const hidden = (

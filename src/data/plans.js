@@ -4,30 +4,39 @@ import { useEffect, useState } from 'react'
 
 const API_URL = import.meta.env.VITE_API_URL || ''
 
-// Una ventaja puede ser un texto o { label, info }: `info` se muestra en un
-// cuadro al pasar el ratón (o al tocar, en móvil).
 export const CLUB_INFO = 'Una clase en vivo por videollamada, en grupo, con un profesor alemán nativo. Cada sábado a las 16:00 (hora de Berlín), 50 minutos solo para hablar. Te apuntas a los sábados que quieras desde tu cuenta.'
 
+// Las tres piezas de la oferta. Cada tarjeta muestra las tres, marcadas o
+// tachadas, para que se vea de un vistazo qué suma cada plan. `info` abre un
+// cuadro explicativo al pasar el ratón (o al tocar, en móvil).
+export const PLAN_PARTS = [
+  { id: 'schule', label: 'Plataforma Schule', desc: 'Cursos de A1 a C1, ejercicios con corrección y simulacros de examen' },
+  { id: 'hans', label: 'Hans, tu profe de IA', desc: 'Dudas y práctica por chat o voz, 24/7' },
+  { id: 'club', label: 'Club de conversación', desc: 'Clase en vivo con profesor nativo cada sábado', info: CLUB_INFO, infoTitle: '¿Qué es el Club de conversación?' },
+]
+
+// Los id (entrena, profe, habla, anual) son internos: están en Stripe y en la
+// base de datos, y no cambian aunque cambie el nombre comercial.
 export const PLANS = [
   {
-    id: 'entrena', name: 'Entrena', tagline: 'Practica a tu ritmo',
+    id: 'entrena', name: 'Schule', tagline: 'Practica y prepara tu examen a tu ritmo',
     price: '9', value: 9, period: '/mes',
-    features: ['Los 5 cursos, de A1 a C1', '770 ejercicios con corrección', 'Corrección de textos y de voz', 'Simulacros de examen', 'Repaso de tus errores'],
+    includes: ['schule'],
   },
   {
-    id: 'profe', name: 'Con Profe', tagline: 'Tu profe de alemán 24/7', featured: true,
+    id: 'profe', name: 'Schule + Hans', tagline: 'Con un profe de IA que te responde a cualquier hora', featured: true,
     price: '15', value: 15, period: '/mes', note: 'Son 0,50 € al día',
-    features: ['Todo lo de Entrena', 'Hans, tu profe de IA, a cualquier hora', 'Hans a pantalla completa, por chat o por voz', 'Hans conoce tu progreso y tus errores'],
+    includes: ['schule', 'hans'],
   },
   {
-    id: 'habla', name: 'Habla', tagline: 'Habla alemán de verdad, cada sábado',
-    price: '145', value: 145, period: '/mes',
-    features: ['Todo lo de Con Profe', { label: 'Club de conversación en vivo', info: CLUB_INFO }, 'Profesor alemán nativo', 'Clase en grupo cada sábado a las 16:00'],
+    id: 'habla', name: 'Schule + Hans + Club', tagline: 'Con clases de conversación en vivo cada sábado',
+    price: '145', value: 145, period: '/mes', note: 'Unas 4 clases en vivo al mes',
+    includes: ['schule', 'hans', 'club'],
   },
   {
-    id: 'anual', name: 'Pase Anual', tagline: 'Un año entero de Schule + Hans',
-    price: '99', value: 99, period: '/año', note: 'Equivale a 8,25 €/mes. Ahorras 81 € al año',
-    features: ['Todo lo de Con Profe', 'Un solo pago al año'],
+    id: 'anual', name: 'Schule + Hans · Anual', tagline: 'Lo mismo que Schule + Hans, con un solo pago al año',
+    price: '99', value: 99, period: '/año', note: 'Pagas 99 € en vez de 180 €',
+    includes: ['schule', 'hans'],
   },
 ]
 

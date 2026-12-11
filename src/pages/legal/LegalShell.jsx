@@ -50,7 +50,7 @@ export function SchuleTermsNote() {
     <div className="mb-10 rounded-2xl border border-orange-200 dark:border-orange-800 bg-orange-50 dark:bg-orange-900/20 p-5 text-sm leading-relaxed">
       <p className="font-bold text-gray-900 dark:text-white">Suscripciones de Schule</p>
       <ul className="mt-2 ml-5 list-disc space-y-1">
-        <li>Los planes de Schule son suscripciones que se renuevan cada mes, o cada año en el Pase Anual, hasta que las canceles.</li>
+        <li>Los planes de Schule son suscripciones que se renuevan cada mes, o cada año en el plan anual, hasta que las canceles.</li>
         <li>Puedes cancelar en cualquier momento desde tu perfil. Conservas el acceso hasta el final del periodo ya pagado.</li>
         <li>Garantía de 14 días: durante los 14 días siguientes a tu alta puedes pedir desde tu perfil la devolución íntegra de lo pagado. La suscripción se cancela en ese momento. La garantía se aplica una vez por cuenta.</li>
       </ul>

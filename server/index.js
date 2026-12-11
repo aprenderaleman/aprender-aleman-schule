@@ -4102,7 +4102,7 @@ app.post('/api/hans/link', authMiddleware, async (req, res) => {
     const staff = isExamStaff(req.user.role)
     const sub = staff ? null : await getSubscriptionInfo(req.user.id)
     if (!staff && !sub?.hasHans) {
-      return res.status(403).json({ error: 'Hans está incluido a partir del plan Con Profe.', code: 'hans_not_in_plan' })
+      return res.status(403).json({ error: 'Hans está incluido en el plan Schule + Hans.', code: 'hans_not_in_plan' })
     }
     const [rows] = await pool.query('SELECT email FROM users WHERE id = ? LIMIT 1', [req.user.id])
     res.json({ url: HANS_URL, email: rows[0]?.email || null })
@@ -5119,7 +5119,7 @@ app.post('/api/chat', authMiddleware, aiRateLimit, aiDailyCap, blockIfReadOnly, 
     if (mode !== 'support' && !isExamStaff(req.user.role)) {
       const sub = await getSubscriptionInfo(req.user.id).catch(() => null)
       if (sub && !sub.hasHans) {
-        return res.status(403).json({ error: 'Hans está incluido a partir del plan Con Profe.', code: 'hans_not_in_plan' })
+        return res.status(403).json({ error: 'Hans está incluido en el plan Schule + Hans.', code: 'hans_not_in_plan' })
       }
     }
 
@@ -5173,8 +5173,8 @@ async function notifyClubSignup(userId) {
     if (!to) return
     await sendEmail({
       to,
-      subject: `Nuevo alumno del plan Habla: ${u.fullName || u.email}`,
-      html: `<p>Nueva suscripción al plan Habla en Schule.</p><p><strong>${u.fullName || ''}</strong><br>${u.email}</p><p>El alta automática en el Club no respondió. Se reintenta cada hora; si urge, dale acceso a mano.</p>`,
+      subject: `Nuevo alumno del plan con Club: ${u.fullName || u.email}`,
+      html: `<p>Nueva suscripción al plan Schule + Hans + Club.</p><p><strong>${u.fullName || ''}</strong><br>${u.email}</p><p>El alta automática en el Club no respondió. Se reintenta cada hora; si urge, dale acceso a mano.</p>`,
     })
   } catch (err) {
     console.error('[club] notify failed:', err.message)

@@ -37,7 +37,7 @@ const INCLUDED = [
   { icon: PenLine, title: 'Corrección de tus textos y de tu voz', desc: 'Escribes o hablas, y recibes tus errores corregidos, sugerencias y una respuesta modelo de tu nivel.' },
   { icon: GraduationCap, title: 'Simulacros del examen oficial', desc: 'Exámenes completos con el formato del certificado oficial y sus cuatro módulos: Lesen, Hören, Schreiben y Sprechen, con nota por módulo.' },
   { icon: RotateCw, title: 'Repaso de tus errores', desc: 'Lo que fallas vuelve a los pocos días, justo cuando toca repasarlo.' },
-  { icon: Bot, title: 'Hans, tu profe de IA', desc: 'Conoce tu progreso y tus errores, y responde a cualquier hora. Incluido desde el plan Con Profe.' },
+  { icon: Bot, title: 'Hans, tu profe de IA', desc: 'Conoce tu progreso y tus errores, y responde a cualquier hora. Incluido en el plan Schule + Hans.' },
 ]
 
 const EXAM_POINTS = [
@@ -60,7 +60,7 @@ const COMPARE_ROWS = [
   ['Te prepara para el examen', 'Sí', 'Rara vez', 'Sí', 'Sí'],
   ['Corrige tus textos y tu voz', 'Sí', 'Rara vez', 'Sí', 'Sí'],
   ['Disponible a cualquier hora', 'Sí', 'Sí', 'No', 'No'],
-  ['Conversación en vivo', 'Con el plan Habla', 'No', 'Sí', 'Sí'],
+  ['Conversación en vivo', 'Con el plan con Club', 'No', 'Sí', 'Sí'],
   ['Precio', 'Desde 9 €/mes', 'Bajo', 'Alto', 'Muy alto'],
 ]
 
@@ -70,7 +70,7 @@ const FAQ = [
   { q: '¿Hans habla español?', a: 'Puedes escribirle en español. Hans responde en alemán adaptado a tu nivel y te traduce al español las palabras difíciles, para que practiques sin perderte.' },
   { q: '¿Cómo funciona la garantía de 14 días?', a: 'Si en los primeros 14 días decides que Schule no es para ti, pides la devolución desde tu perfil con un clic y recuperas el 100 % de lo que pagaste. Sin preguntas.' },
   { q: '¿Puedo cancelar cuando quiera?', a: 'Sí. Cancelas tú mismo desde tu perfil, sin llamadas ni correos.' },
-  { q: '¿Cuándo es el Club de conversación?', a: 'Cada sábado a las 16:00 (hora de Berlín), online y en vivo, en grupo y con un profesor alemán nativo. Está incluido en el plan Habla.' },
+  { q: '¿Cuándo es el Club de conversación?', a: 'Cada sábado a las 16:00 (hora de Berlín), online y en vivo, en grupo y con un profesor alemán nativo. Está incluido en el plan Schule + Hans + Club.' },
   { q: '¿Funciona en el móvil?', a: 'Sí. Schule funciona en el navegador de tu móvil, tablet u ordenador, sin instalar nada.' },
   { q: 'Ya soy alumno de Aprender-Aleman.de', a: 'Entonces Schule ya está incluido en tu curso. Entra desde tu plataforma de alumno.' },
 ]
@@ -81,6 +81,15 @@ function scrollToPlans(from) {
 }
 
 const fadeUp = { initial: { opacity: 0, y: 20 }, whileInView: { opacity: 1, y: 0 }, viewport: { once: true } }
+
+// Ilustración de los cursos (public/kurs-art). Decorativa: alt vacío.
+function Art({ src, className = '', ratio = 'aspect-[21/9]' }) {
+  return (
+    <motion.div {...fadeUp} className={`overflow-hidden rounded-3xl shadow-xl ${ratio} ${className}`}>
+      <img src={src} alt="" loading="lazy" decoding="async" className="w-full h-full object-cover" />
+    </motion.div>
+  )
+}
 
 function SectionTitle({ kicker, children, sub }) {
   return (
@@ -269,6 +278,7 @@ export default function LandingEs() {
               Para el visado, la nacionalidad, la universidad o el trabajo te van a pedir un certificado. En Schule practicas con el mismo formato
               que encontrarás el día del examen, de A1 a C1, para que llegues sabiendo exactamente qué te espera.
             </p>
+            <Art src="/kurs-art/b1/26.webp" ratio="aspect-[3/2]" className="mt-7 max-w-md" />
           </div>
           <ul className="space-y-4">
             {EXAM_POINTS.map(p => (
@@ -328,14 +338,17 @@ export default function LandingEs() {
               </li>
             ))}
           </ul>
+          <Art src="/kurs-art/b1/91.webp" className="mt-8 hidden sm:block" />
         </div>
         <motion.div {...fadeUp}><HansDemo /></motion.div>
       </section>
 
       {/* Club de conversación */}
       <section className="bg-gray-900 text-white py-16 px-4 sm:px-6">
-        <div className="max-w-3xl mx-auto text-center">
-          <div className="w-14 h-14 rounded-2xl bg-orange-500 flex items-center justify-center mx-auto mb-5"><Users size={26} /></div>
+        <div className="max-w-6xl mx-auto grid lg:grid-cols-2 gap-10 items-center">
+          <Art src="/kurs-art/a1/28.webp" ratio="aspect-[16/9]" />
+          <div className="text-center lg:text-left">
+          <div className="w-14 h-14 rounded-2xl bg-orange-500 flex items-center justify-center mx-auto lg:mx-0 mb-5"><Users size={26} /></div>
           <p className="text-xs font-bold uppercase tracking-widest text-orange-400 mb-2">Club de conversación</p>
           <h2 className="text-2xl sm:text-4xl font-extrabold leading-tight mb-4">
             Para aprender alemán de verdad necesitas hablar más alemán, con más personas
@@ -344,13 +357,15 @@ export default function LandingEs() {
             Cada sábado a las 16:00 te conectas a una clase en vivo con un profesor alemán nativo y otros
             estudiantes como tú. Hablas, te equivocas, te corrigen y vuelves a hablar.
           </p>
-          <p className="text-sm text-orange-300 font-semibold">Incluido en el plan Habla</p>
+          <p className="text-sm text-orange-300 font-semibold">Incluido en el plan Schule + Hans + Club</p>
+          </div>
         </div>
       </section>
 
       {/* Cómo funciona */}
       <section className="max-w-5xl mx-auto px-4 sm:px-6 py-16">
         <SectionTitle kicker="Cómo funciona">Tres pasos y diez minutos al día</SectionTitle>
+        <Art src="/kurs-art/b1/01.webp" className="mb-10" />
         <div className="grid sm:grid-cols-3 gap-6">
           {STEPS.map(s => (
             <div key={s.n} className="text-center">

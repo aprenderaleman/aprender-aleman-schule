@@ -74,14 +74,14 @@ export const SEQUENCE = [
     body: `<p>${esc(firstName(lead))}, ¿por qué se dice «Ich bin müde» y no «Ich habe müde»?</p>
 <p>Ese tipo de dudas son las que frenan a casi todo el mundo, y casi nunca hay a quién preguntarle en el momento.</p>
 <p>Hans es el profe de IA de Schule. Le escribes en español o en alemán, a cualquier hora, y te responde en un alemán adaptado a tu nivel, traduciéndote lo difícil. Además sabe qué ejercicios has fallado.</p>
-<p>Está incluido en el plan Con Profe, por 15 € al mes.</p>`,
+<p>Está incluido en el plan Schule + Hans, por 15 € al mes.</p>`,
     cta: plansCta,
   })],
   [5, lead => ({
     subject: '«Entiendo todo, pero no me sale hablar»',
     body: `<p>${esc(firstName(lead))}, es la frase que más oímos.</p>
 <p>Para aprender alemán de verdad necesitas hablar más alemán, con más personas. Para eso existe el Club de conversación: cada sábado a las 16:00, una clase en vivo con un profesor alemán nativo y otros estudiantes como tú.</p>
-<p>Está incluido en el plan Habla.</p>`,
+<p>Está incluido en el plan Schule + Hans + Club.</p>`,
     cta: plansCta,
   })],
   [8, lead => ({

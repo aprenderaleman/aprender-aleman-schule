@@ -96,7 +96,7 @@ export default function ChatBot() {
       if (res.status === 403) {
         const body = await res.json().catch(() => ({}))
         if (body.code === 'hans_not_in_plan') {
-          setMessages(prev => [...prev, { role: 'assistant', content: 'Hans está incluido a partir del plan Con Profe. Puedes cambiar de plan desde tu perfil.' }])
+          setMessages(prev => [...prev, { role: 'assistant', content: 'Hans está incluido en el plan Schule + Hans. Puedes cambiar de plan desde tu perfil.' }])
           return
         }
       }

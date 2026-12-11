@@ -62,7 +62,7 @@ export default function OpenHans() {
         {state.step === 'plan' && (
           <>
             <h1 className="text-2xl font-extrabold mb-2">Hans no está en tu plan</h1>
-            <p className="text-white/80 mb-6">Hans, tu profe de IA, está incluido a partir del plan Con Profe.</p>
+            <p className="text-white/80 mb-6">Hans, tu profe de IA, está incluido en el plan Schule + Hans.</p>
             <Link to="/perfil" className="inline-block bg-white text-purple-700 font-bold px-6 py-3 rounded-xl">Ver mi suscripción</Link>
           </>
         )}

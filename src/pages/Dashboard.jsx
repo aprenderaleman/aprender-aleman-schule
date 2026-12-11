@@ -139,6 +139,34 @@ export default function Dashboard() {
           </motion.div>
         </div>
 
+        {/* Club de conversación: solo en el plan con Club. El Club vive en la
+            plataforma de la academia; el alumno entra con el acceso que
+            recibió por correo al suscribirse. */}
+        {user?.subscription?.hasClub && (
+          <motion.a
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.45 }}
+            href="https://b2c.aprender-aleman.de"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="mt-8 flex flex-col sm:flex-row items-center gap-5 rounded-3xl bg-gray-900 text-white p-6 md:p-8 border border-orange-500/40 hover:shadow-2xl transition-shadow"
+          >
+            <div className="w-16 h-16 rounded-2xl bg-orange-500 flex items-center justify-center shrink-0"><Users size={30} /></div>
+            <div className="flex-1 text-center sm:text-left">
+              <p className="text-xs font-bold uppercase tracking-widest text-orange-400 mb-1">Incluido en tu plan</p>
+              <h2 className="text-xl md:text-2xl font-extrabold">Club de conversación · sábados a las 16:00</h2>
+              <p className="text-sm text-gray-300 mt-1.5 leading-relaxed">
+                Clase en vivo con profesor nativo (hora de Berlín). Entra en la plataforma de Aprender-Aleman.de con el acceso que te enviamos
+                por correo y pulsa «Me apunto» en el sábado que quieras.
+              </p>
+            </div>
+            <span className="inline-flex items-center gap-2 bg-orange-500 text-white font-bold px-5 py-3 rounded-xl whitespace-nowrap">
+              Ir al Club <ExternalLink size={16} />
+            </span>
+          </motion.a>
+        )}
+
         {/* Hans - Virtual Teacher CTA (HERO) */}
         {hasHans && <motion.div
           initial={{ opacity: 0, y: 20 }}
