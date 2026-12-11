@@ -35,9 +35,16 @@ const INCLUDED = [
   { icon: BookOpen, title: '5 cursos completos, de A1 a C1', desc: '202 lecciones ordenadas paso a paso y 25 historias para leer en alemán.' },
   { icon: Target, title: '770 ejercicios con corrección al instante', desc: 'Gramática, Lesen, Hören, Schreiben y Sprechen. En A1 y A2, la explicación de cada fallo está en español.' },
   { icon: PenLine, title: 'Corrección de tus textos y de tu voz', desc: 'Escribes o hablas, y recibes tus errores corregidos, sugerencias y una respuesta modelo de tu nivel.' },
-  { icon: GraduationCap, title: 'Simulacros de examen', desc: 'Practica los cuatro módulos del certificado, Lesen, Hören, Schreiben y Sprechen, con nota por módulo.' },
+  { icon: GraduationCap, title: 'Simulacros del examen oficial', desc: 'Exámenes completos con el formato del certificado oficial y sus cuatro módulos: Lesen, Hören, Schreiben y Sprechen, con nota por módulo.' },
   { icon: RotateCw, title: 'Repaso de tus errores', desc: 'Lo que fallas vuelve a los pocos días, justo cuando toca repasarlo.' },
   { icon: Bot, title: 'Hans, tu profe de IA', desc: 'Conoce tu progreso y tus errores, y responde a cualquier hora. Incluido desde el plan Con Profe.' },
+]
+
+const EXAM_POINTS = [
+  { title: 'Simulacros completos, de A1 a C1', desc: 'Con la estructura del Goethe-Zertifikat: las mismas partes, tiempos y tipos de tarea.' },
+  { title: 'Los cuatro módulos, con nota', desc: 'Lesen, Hören, Schreiben y Sprechen. Ves tu resultado por módulo y sabes cuál te falta.' },
+  { title: 'Corrección de lo que escribes y dices', desc: 'Schreiben y Sprechen se evalúan con los criterios del examen: contenido, coherencia, vocabulario y gramática, con tus errores corregidos.' },
+  { title: 'Cursos que siguen el temario del examen', desc: 'Gramática y vocabulario ordenados por nivel, y lo que fallas vuelve hasta que lo dominas.' },
 ]
 
 const STEPS = [
@@ -161,7 +168,7 @@ export default function LandingEs() {
   const [reviews, setReviews] = useState([])
 
   useEffect(() => {
-    document.title = 'Schule: aprende alemán de A1 a C1 con Hans, tu profe de IA'
+    document.title = 'Schule: prepara tu examen oficial de alemán, de A1 a C1'
     fetch(`${API_URL}/api/reviews/public`)
       .then(r => r.json())
       .then(data => setReviews(Array.isArray(data.reviews) ? data.reviews : []))
@@ -200,14 +207,14 @@ export default function LandingEs() {
       <section className="max-w-6xl mx-auto px-4 sm:px-6 pt-10 sm:pt-16 pb-14 grid lg:grid-cols-2 gap-10 items-center">
         <motion.div initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }} className="text-center lg:text-left">
           <div className="inline-flex items-center gap-2 bg-orange-50 dark:bg-orange-900/30 text-orange-600 dark:text-orange-400 px-4 py-1.5 rounded-full text-sm font-semibold mb-5">
-            <Zap size={15} /> Para hispanohablantes · de A1 a C1
+            <Zap size={15} /> Para hispanohablantes · de A1 a C1 · exámenes oficiales
           </div>
           <h1 className="text-4xl sm:text-5xl font-extrabold leading-[1.1] mb-5">
             Aprende alemán con un profe de IA que <span className="text-gradient">conoce tus errores</span>
           </h1>
           <p className="text-lg text-gray-500 dark:text-gray-400 mb-7 max-w-xl mx-auto lg:mx-0 leading-relaxed">
-            Ejercicios que te corrigen al instante, simulacros de examen y Hans, tu profe disponible a cualquier hora.
-            Todo en una sola plataforma, desde 9 € al mes.
+            Prepárate para tu examen oficial de alemán: ejercicios que te corrigen al instante, simulacros con el formato del examen real
+            y Hans, tu profe disponible a cualquier hora. Todo en una sola plataforma, desde 9 € al mes.
           </p>
           <div className="flex flex-col sm:flex-row gap-3 justify-center lg:justify-start">
             <Button variant="primary" size="lg" onClick={() => scrollToPlans('hero')} className="w-full sm:w-auto whitespace-nowrap">
@@ -249,6 +256,34 @@ export default function LandingEs() {
         </div>
         <p className="text-center text-lg font-semibold mt-8">
           Schule junta lo que te falta: práctica diaria, alguien que te corrija y con quién hablar.
+        </p>
+      </section>
+
+      {/* Exámenes oficiales */}
+      <section className="bg-gray-900 text-white py-16 px-4 sm:px-6">
+        <div className="max-w-5xl mx-auto grid lg:grid-cols-2 gap-10 items-center">
+          <div>
+            <p className="text-xs font-bold uppercase tracking-widest text-orange-400 mb-3">Exámenes oficiales</p>
+            <h2 className="text-3xl sm:text-4xl font-extrabold leading-tight mb-4">¿Necesitas aprobar un examen de alemán? Schule te prepara para él</h2>
+            <p className="text-gray-300 leading-relaxed">
+              Para el visado, la nacionalidad, la universidad o el trabajo te van a pedir un certificado. En Schule practicas con el mismo formato
+              que encontrarás el día del examen, de A1 a C1, para que llegues sabiendo exactamente qué te espera.
+            </p>
+          </div>
+          <ul className="space-y-4">
+            {EXAM_POINTS.map(p => (
+              <li key={p.title} className="flex items-start gap-3 bg-white/5 border border-white/10 rounded-2xl p-4">
+                <GraduationCap size={22} className="text-orange-400 shrink-0 mt-0.5" />
+                <div>
+                  <p className="font-bold">{p.title}</p>
+                  <p className="text-sm text-gray-300 mt-0.5">{p.desc}</p>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </div>
+        <p className="max-w-5xl mx-auto text-xs text-gray-500 mt-8">
+          Schule es una plataforma de preparación. El examen oficial se presenta en un centro examinador autorizado.
         </p>
       </section>
 
