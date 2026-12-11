@@ -14,8 +14,10 @@ import { isIOS } from '../utils/platform'
 // Enlaces de pago de Stripe: se usan solo si el servidor aún no tiene
 // configurado el precio de ese plan.
 const PAYMENT_LINKS = {
-  profe: 'https://buy.stripe.com/5kQeV78EWg0TfXo2fQ7Zu0k?locale=es',
-  anual: 'https://buy.stripe.com/8x27sFg7o5mfbH84nY7Zu0l?locale=es',
+  entrena: 'https://buy.stripe.com/eVqeV67Df2vigovfhB0co1t?locale=es',
+  profe: 'https://buy.stripe.com/14AdR24r3ee0fkr7P90co1u?locale=es',
+  habla: 'https://buy.stripe.com/6oU8wI0aN4Dqegn9Xh0co1v?locale=es',
+  anual: 'https://buy.stripe.com/5kQ6oA9Ln7PC1tBb1l0co1w?locale=es',
 }
 
 export default function Pricing() {
