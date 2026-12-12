@@ -166,8 +166,23 @@ function HansDemo() {
   )
 }
 
+const LANDING_THEME_KEY = 'landing_theme'
+
 export default function LandingEs() {
-  const { darkMode, toggleDarkMode } = useTheme()
+  // La landing es clara por defecto, con su propia preferencia: no cambia el
+  // tema del resto de la app (que sigue siendo oscuro por defecto).
+  const { setPageTheme } = useTheme()
+  const [darkMode, setLandingDark] = useState(() => {
+    try { return localStorage.getItem(LANDING_THEME_KEY) === 'dark' } catch { return false }
+  })
+  useEffect(() => {
+    setPageTheme(darkMode ? 'dark' : 'light')
+    return () => setPageTheme(null)
+  }, [darkMode, setPageTheme])
+  const toggleDarkMode = () => setLandingDark(prev => {
+    try { localStorage.setItem(LANDING_THEME_KEY, prev ? 'light' : 'dark') } catch { /* modo privado */ }
+    return !prev
+  })
   const { user } = useAuth()
   const navigate = useNavigate()
   const choosePlan = plan => {

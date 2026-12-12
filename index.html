@@ -33,6 +33,11 @@
           localStorage.removeItem('dark_mode');
           var stored = localStorage.getItem('dark_mode_v2');
           var dark = stored === null || stored === undefined ? true : JSON.parse(stored);
+          // La landing de venta es clara por defecto y tiene su propia preferencia.
+          var p = location.pathname;
+          if ((p === '/' || p === '/nueva') && !localStorage.getItem('auth_token')) {
+            dark = localStorage.getItem('landing_theme') === 'dark';
+          }
           if (dark) document.documentElement.classList.add('dark');
         } catch (e) {
           document.documentElement.classList.add('dark');

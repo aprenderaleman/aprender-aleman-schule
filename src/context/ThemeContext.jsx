@@ -18,19 +18,23 @@ export function ThemeProvider({ children }) {
     return stored === null || stored === undefined ? true : !!stored
   })
 
+  // Una página puede imponer su propio tema mientras está abierta (la landing
+  // de venta es clara por defecto) sin tocar la preferencia de la app.
+  const [pageTheme, setPageTheme] = useState(null)
+  const effectiveDark = pageTheme === null ? darkMode : pageTheme === 'dark'
+
   useEffect(() => {
-    if (darkMode) {
-      document.documentElement.classList.add('dark')
-    } else {
-      document.documentElement.classList.remove('dark')
-    }
+    document.documentElement.classList.toggle('dark', effectiveDark)
+  }, [effectiveDark])
+
+  useEffect(() => {
     setItem(THEME_STORAGE_KEY, darkMode)
   }, [darkMode])
 
   const toggleDarkMode = () => setDarkMode(prev => !prev)
 
   return (
-    <ThemeContext.Provider value={{ darkMode, toggleDarkMode }}>
+    <ThemeContext.Provider value={{ darkMode, toggleDarkMode, setPageTheme }}>
       {children}
     </ThemeContext.Provider>
   )
