@@ -760,7 +760,7 @@ function EmailCaptureScreen({ defaultEmail, defaultName, error, onSubmit }) {
               onChange={e => setConsent(e.target.checked)}
               className="mt-0.5 shrink-0"
             />
-            <span>Quiero recibir también consejos para aprender alemán y novedades de Schule. Puedo darme de baja cuando quiera.</span>
+            <span><strong>Sí, envíame también qué me falta para llegar al siguiente nivel</strong>, consejos para aprender alemán y novedades de Schule. Gratis, y me doy de baja cuando quiera.</span>
           </label>
         </form>
 
