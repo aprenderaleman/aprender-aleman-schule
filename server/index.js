@@ -5632,7 +5632,7 @@ for (const kursDir of ['deutscha1', 'deutscha2', 'deutschb1', 'deutschb2', 'deut
 
 // Registro de los cuadernos (prueba para la garantía): server/heftProgress.js.
 const leads = setupLeads(app, { pool, sendEmail })
-const club = setupClub({ pool, b2c, notifyClubSignup })
+const club = setupClub({ app, pool, b2c, notifyClubSignup, authMiddleware, getSubscriptionInfo })
 setupAnalytics(app, { pool, authMiddleware, adminMiddleware, planPriceEur: { entrena: 9, profe: 15, habla: 145, anual: 99 } })
 
 const heftProgress = setupHeftProgress(app, {
