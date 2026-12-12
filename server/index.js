@@ -1007,7 +1007,7 @@ app.get('/api/admin/b2c/sync/logs', authMiddleware, adminMiddleware, async (req,
 })
 
 // ─── SSO: AUTO-LOGIN BY USER ID ───────────────────────
-// The main app (app.aprender-aleman.de) calls this to generate a one-time SSO token,
+// The main app (b2c.aprender-aleman.de) calls this to generate a one-time SSO token,
 // then redirects the student to the new app with that token in the URL.
 //
 // Step 1: Main app backend calls POST /api/auth/sso-token { userId }
@@ -1353,7 +1353,7 @@ app.post('/api/b2c/sso-link', async (req, res) => {
 
 // ─── REGISTER ────────────────────────────────────────
 // SCHULE-only registration.  Uses role = 'schule_student' so that these
-// users do NOT appear in the academy app (app.aprender-aleman.de), which
+// users do NOT appear in the academy app (b2c.aprender-aleman.de), which
 // queries WHERE role = 'student'.  No `students` record is created —
 // level defaults to A1 via COALESCE / fallback.
 app.post('/api/auth/register', loginRateLimit, async (req, res) => {

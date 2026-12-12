@@ -125,12 +125,12 @@ export default function Profile() {
               Um deinen Namen, E-Mail, Passwort oder Niveau zu ändern, besuche dein Profil auf der Hauptplattform.
             </p>
             <a
-              href="https://app.aprender-aleman.de"
+              href="https://b2c.aprender-aleman.de/login"
               target="_blank"
               rel="noopener noreferrer"
               className="inline-flex items-center gap-1 text-sm text-orange-500 font-semibold hover:text-orange-600 transition-colors"
             >
-              Zu app.aprender-aleman.de <ExternalLink size={14} />
+              Zu b2c.aprender-aleman.de <ExternalLink size={14} />
             </a>
           </div>
         </motion.div>

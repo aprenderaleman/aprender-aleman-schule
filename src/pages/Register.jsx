@@ -234,12 +234,12 @@ export default function Register() {
                 Schule ya está <strong>incluido en tu curso</strong>. No te registres aquí: entra en tu plataforma de alumno y pasarás a Schule automáticamente.
               </p>
               <a
-                href="https://app.aprender-aleman.de"
+                href="https://b2c.aprender-aleman.de/login"
                 target="_blank"
                 rel="noopener noreferrer"
                 className="inline-flex items-center gap-1 text-xs font-bold text-blue-600 dark:text-blue-300 hover:text-blue-700 dark:hover:text-blue-200 transition-colors"
               >
-                Ir a app.aprender-aleman.de <ExternalLink size={12} />
+                Ir a b2c.aprender-aleman.de <ExternalLink size={12} />
               </a>
             </div>
           </div>

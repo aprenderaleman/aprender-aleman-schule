@@ -8,7 +8,7 @@ const API_URL = import.meta.env.VITE_API_URL || ''
 
 /**
  * Handles two flows:
- *  - SSO (legacy from app.aprender-aleman.de):  ?token=...
+ *  - SSO (legacy from b2c.aprender-aleman.de):  ?token=...
  *  - Magic-link (email):                        ?magicToken=...
  *
  * Both end up logged in via ssoLogin() into AuthContext.
@@ -66,7 +66,7 @@ export default function AutoLogin() {
     }
 
     if (ssoToken) {
-      // ── SSO flow (from app.aprender-aleman.de) ──────
+      // ── SSO flow (from b2c.aprender-aleman.de) ──────
       setErrorContext('sso')
       fetch(`${API_URL}/api/auth/sso-verify?token=${encodeURIComponent(ssoToken)}`)
         .then(res => {
@@ -78,7 +78,7 @@ export default function AutoLogin() {
           navigate(landFor(data.user.role), { replace: true })
         })
         .catch(() => {
-          setError('Der Zugangslink ist abgelaufen oder ungültig. Kehre zu deinem Dashboard unter app.aprender-aleman.de zurück und versuche es erneut.')
+          setError('Der Zugangslink ist abgelaufen oder ungültig. Kehre zu deinem Dashboard unter b2c.aprender-aleman.de zurück und versuche es erneut.')
         })
       return
     }
@@ -103,9 +103,9 @@ export default function AutoLogin() {
               </Button>
             </Link>
           ) : (
-            <a href="https://app.aprender-aleman.de" rel="noopener noreferrer">
+            <a href="https://b2c.aprender-aleman.de/login" rel="noopener noreferrer">
               <Button variant="primary" size="lg">
-                Zurück zu app.aprender-aleman.de
+                Zurück zu b2c.aprender-aleman.de
               </Button>
             </a>
           )}
