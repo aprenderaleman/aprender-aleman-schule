@@ -1,3 +1,4 @@
+import { marketingEvent } from '../../utils/marketing'
 import React, { useEffect, useState, useCallback } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
@@ -60,10 +61,7 @@ export default function ExplorerChallenge() {
         const bonusAmount = (json?.bonus ?? data?.bonus ?? 2000).toLocaleString('de-DE')
         showToast?.(`🎉 +${bonusAmount} XP Bonus freigeschaltet!`, 'success')
         // GTM: track explorer-challenge completion
-        try {
-          window.dataLayer = window.dataLayer || []
-          window.dataLayer.push({ event: 'explorer_challenge_completed' })
-        } catch { /* ignore */ }
+        marketingEvent('explorer_challenge_completed')
       } else {
         showToast?.(json.error || 'Challenge noch nicht abgeschlossen.', 'error')
       }

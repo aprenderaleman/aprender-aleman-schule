@@ -1,5 +1,6 @@
 // Planes de venta de Schule: una sola fuente para la portada, la página de
 // precios, el registro y el perfil.
+import { marketingEvent } from '../utils/marketing'
 import { useEffect, useState } from 'react'
 
 const API_URL = import.meta.env.VITE_API_URL || ''
@@ -69,10 +70,8 @@ function attribution() {
 const SERVER_EVENTS = { page_view: 'page_view', landing_cta_click: 'cta_click', generate_lead: 'lead', sign_up: 'signup', begin_checkout: 'begin_checkout', purchase: 'purchase' }
 
 export function track(event, data = {}) {
-  if (event !== 'page_view') {
-    window.dataLayer = window.dataLayer || []
-    window.dataLayer.push({ event, ...data })
-  }
+  // Meta y Google: solo con consentimiento de marketing (ver utils/consent.js).
+  if (event !== 'page_view') marketingEvent(event, data)
   const serverEvent = SERVER_EVENTS[event]
   if (!serverEvent) return
   try {

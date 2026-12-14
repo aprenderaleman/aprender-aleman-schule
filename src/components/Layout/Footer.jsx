@@ -1,3 +1,4 @@
+import { consentApplies, openConsentSettings } from '../../utils/consent'
 import React from 'react'
 import { Instagram, Youtube, ExternalLink } from 'lucide-react'
 import Logo from '../UI/Logo'
@@ -100,6 +101,9 @@ export default function Footer() {
             <a href="/aviso-legal" className="hover:text-orange-300 transition-colors">Aviso legal</a>
             <a href="/privacidad" className="hover:text-orange-300 transition-colors">Privacidad</a>
             <a href="/condiciones" className="hover:text-orange-300 transition-colors">Condiciones</a>
+            {consentApplies() && (
+              <button type="button" onClick={openConsentSettings} className="hover:text-orange-300 transition-colors">Configuración de cookies</button>
+            )}
             <a href="https://aprender-aleman.de/contacto" target="_blank" rel="noopener noreferrer" className="hover:text-orange-300 transition-colors">Contacto</a>
           </p>
         </div>

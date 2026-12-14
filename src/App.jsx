@@ -1,3 +1,5 @@
+import CookieBanner from './components/CookieBanner'
+import { marketingPageView } from './utils/marketing'
 import React, { lazy, Suspense, useEffect } from 'react'
 import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom'
 import { AuthProvider, useAuth } from './context/AuthContext'
@@ -194,7 +196,7 @@ function GlobalShortcutsBinder() {
 // Cuenta las visitas a las páginas públicas del embudo de venta.
 function FunnelTracker() {
   const { pathname } = useLocation()
-  useEffect(() => { trackPageView(pathname) }, [pathname])
+  useEffect(() => { trackPageView(pathname); marketingPageView() }, [pathname])
   return null
 }
 
@@ -203,6 +205,7 @@ function AppRoutes() {
     <>
       <GlobalShortcutsBinder />
       <FunnelTracker />
+      <CookieBanner />
       <TrialBanner />
       <Routes>
         <Route path="/" element={<HomeRoute />} />
