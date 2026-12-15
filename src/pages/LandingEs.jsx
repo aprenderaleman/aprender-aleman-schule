@@ -77,7 +77,7 @@ const FAQ = [
 
 function scrollToPlans(from) {
   track('landing_cta_click', { cta: 'ver_planes', location: from })
-  document.getElementById('planes')?.scrollIntoView({ behavior: 'smooth' })
+  document.getElementById('planes')?.scrollIntoView({ behavior: 'instant' })
 }
 
 const fadeUp = { initial: { opacity: 0, y: 20 }, whileInView: { opacity: 1, y: 0 }, viewport: { once: true } }
@@ -233,24 +233,29 @@ export default function LandingEs() {
       </nav>
 
       {/* Hero */}
-      <section className="max-w-6xl mx-auto px-4 sm:px-6 pt-10 sm:pt-16 pb-14 grid lg:grid-cols-2 gap-10 items-center">
-        <motion.div initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }} className="text-center lg:text-left">
-          <div className="inline-flex items-center gap-2 bg-orange-50 dark:bg-orange-900/30 text-orange-600 dark:text-orange-400 px-4 py-1.5 rounded-full text-sm font-semibold mb-5">
-            <Zap size={15} /> Para hispanohablantes · de A1 a C1 · exámenes oficiales
+      <section className="max-w-6xl mx-auto px-4 sm:px-6 pt-5 sm:pt-16 pb-14 grid lg:grid-cols-2 gap-10 items-center">
+        <motion.div initial={false} className="text-center lg:text-left">
+          <div className="inline-flex items-center gap-2 bg-orange-50 dark:bg-orange-900/30 text-orange-600 dark:text-orange-400 px-3 sm:px-4 py-1 sm:py-1.5 rounded-full text-xs sm:text-sm font-semibold mb-3 sm:mb-5">
+            <Zap size={15} /> De A1 a C1 · exámenes oficiales<span className="hidden sm:inline"> · para hispanohablantes</span>
           </div>
-          <h1 className="text-4xl sm:text-5xl font-extrabold leading-[1.1] mb-5">
+          <h1 className="text-[1.75rem] sm:text-5xl font-extrabold leading-[1.1] mb-3 sm:mb-5">
             Aprende alemán con un profe de IA que <span className="text-gradient">conoce tus errores</span>
           </h1>
-          <p className="text-lg text-gray-500 dark:text-gray-400 mb-7 max-w-xl mx-auto lg:mx-0 leading-relaxed">
+          {/* En móvil, texto corto: los dos botones tienen que verse al entrar,
+              también con el aviso de cookies abierto. */}
+          <p className="sm:hidden text-base text-gray-500 dark:text-gray-400 mb-4 leading-snug">
+            Prepárate para tu examen oficial con ejercicios que te corrigen al instante. Desde 9 € al mes.
+          </p>
+          <p className="hidden sm:block text-lg text-gray-500 dark:text-gray-400 mb-7 max-w-xl mx-auto lg:mx-0 leading-relaxed">
             Prepárate para tu examen oficial de alemán: ejercicios que te corrigen al instante, simulacros con el formato del examen real
             y Hans, tu profe disponible a cualquier hora. Todo en una sola plataforma, desde 9 € al mes.
           </p>
           <div className="flex flex-col sm:flex-row gap-3 justify-center lg:justify-start">
             <Button variant="primary" size="lg" onClick={() => scrollToPlans('hero')} className="w-full sm:w-auto whitespace-nowrap">
-              Empezar ahora <ChevronRight size={20} className="ml-1" />
+              Ver planes <ChevronRight size={20} className="ml-1" />
             </Button>
             <Link to="/test-de-nivel" target="_blank" rel="noopener" onClick={() => track('landing_cta_click', { cta: 'test_nivel', location: 'hero' })}>
-              <Button variant="secondary" size="lg" className="w-full sm:w-auto whitespace-nowrap">Test de nivel gratis</Button>
+              <Button variant="secondary" size="lg" className="w-full sm:w-auto whitespace-nowrap">Hacer el test gratis</Button>
             </Link>
           </div>
           <GuaranteeLine className="mt-4 lg:justify-start" />
