@@ -8,17 +8,8 @@ import Navbar from '../components/Layout/Navbar'
 import Toast from '../components/UI/Toast'
 import Logo from '../components/UI/Logo'
 import PlanCard from '../components/UI/PlanCard'
-import { PLANS, getPlan, usePlansStatus, startCheckout, track } from '../data/plans'
+import { PLANS, getPlan, usePlansStatus, goToCheckout } from '../data/plans'
 import { isIOS } from '../utils/platform'
-
-// Enlaces de pago de Stripe: se usan solo si el servidor aún no tiene
-// configurado el precio de ese plan.
-const PAYMENT_LINKS = {
-  entrena: 'https://buy.stripe.com/eVqeV67Df2vigovfhB0co1t?locale=es',
-  profe: 'https://buy.stripe.com/14AdR24r3ee0fkr7P90co1u?locale=es',
-  habla: 'https://buy.stripe.com/6oU8wI0aN4Dqegn9Xh0co1v?locale=es',
-  anual: 'https://buy.stripe.com/5kQ6oA9Ln7PC1tBb1l0co1w?locale=es',
-}
 
 export default function Pricing() {
   const { user, toast, getToken, showToast } = useAuth()
@@ -31,36 +22,22 @@ export default function Pricing() {
   const preselected = searchParams.get('plan')
 
   const handleChoose = async (plan) => {
-    if (!user) {
+    // Sin cuenta solo se va directo a Stripe si el servidor ya crea la cuenta
+    // al confirmarse el pago.
+    if (!user && !status.direct) {
       navigate(`/registro?plan=${plan.id}`)
       return
     }
-    if (user.subscription?.paid) {
+    if (user?.subscription?.paid) {
       showToast('Ya tienes una suscripción activa. Puedes gestionarla desde tu perfil.', 'info')
       return
     }
+    // Directo a Stripe, con o sin cuenta: si no la hay, se crea al pagar.
     setLoading(plan.id)
-    if (status.available?.[plan.id]) {
-      const result = await startCheckout(plan.id, getToken())
-      if (result.error) {
-        showToast(result.error, 'error')
-        setLoading(null)
-      }
-      return
-    }
-    const link = PAYMENT_LINKS[plan.id]
-    if (!link) {
+    if (!goToCheckout(plan.id, user)) {
       showToast('Este plan todavía no está disponible.', 'error')
       setLoading(null)
-      return
     }
-    // El enlace de pago lleva el email y el id para que el servidor pueda
-    // asociar la suscripción a la cuenta.
-    const url = new URL(link)
-    if (user.email) url.searchParams.set('prefilled_email', user.email)
-    if (user.id) url.searchParams.set('client_reference_id', user.id)
-    track('begin_checkout', { plan: plan.id, value: plan.value, currency: 'EUR' })
-    window.location.href = url.toString()
   }
 
   const content = (

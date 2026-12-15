@@ -11,7 +11,7 @@ import Logo from '../components/UI/Logo'
 import { useTheme } from '../context/ThemeContext'
 import { useAuth } from '../context/AuthContext'
 import PlanCard from '../components/UI/PlanCard'
-import { PLANS, track } from '../data/plans'
+import { PLANS, track, goToCheckout, fetchPlansStatus } from '../data/plans'
 import { ACADEMY_REVIEWS } from '../data/legal'
 
 const API_URL = import.meta.env.VITE_API_URL || ''
@@ -185,9 +185,14 @@ export default function LandingEs() {
   })
   const { user } = useAuth()
   const navigate = useNavigate()
-  const choosePlan = plan => {
+  const choosePlan = async plan => {
     track('landing_cta_click', { cta: 'plan', plan: plan.id })
-    navigate(user ? `/pricing?plan=${plan.id}` : `/registro?plan=${plan.id}`)
+    if (user?.subscription?.paid) return navigate('/dashboard')
+    // Directo a Stripe: la cuenta se crea cuando el pago se confirma. Solo si
+    // el servidor ya lo admite; si no, el recorrido anterior.
+    const status = await fetchPlansStatus()
+    if (!user && !status.direct) return navigate(`/registro?plan=${plan.id}`)
+    if (!goToCheckout(plan.id, user)) navigate(`/pricing?plan=${plan.id}`)
   }
   const [reviews, setReviews] = useState([])
 

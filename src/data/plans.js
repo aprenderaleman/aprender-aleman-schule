@@ -85,7 +85,7 @@ export function track(event, data = {}) {
 }
 
 // Páginas públicas del embudo cuyas visitas se cuentan.
-const FUNNEL_PATHS = ['/', '/nueva', '/test-de-nivel', '/pricing', '/registro']
+const FUNNEL_PATHS = ['/', '/nueva', '/test-de-nivel', '/pricing', '/registro', '/bienvenida']
 export function trackPageView(pathname) {
   if (FUNNEL_PATHS.includes(pathname)) track('page_view')
 }
@@ -94,7 +94,7 @@ export function trackPageView(pathname) {
 // se pueden comprar. Se guarda la última respuesta para pintar la portada
 // correcta sin esperar a la red.
 const CACHE_KEY = 'schule_plans_status'
-const FALLBACK = { live: false, available: {}, loaded: false }
+const FALLBACK = { live: false, available: {}, direct: false, loaded: false }
 let inflight = null
 
 function readCache() {
@@ -109,7 +109,7 @@ export function fetchPlansStatus() {
     inflight = fetch(`${API_URL}/api/plans`)
       .then(r => { if (!r.ok) throw new Error('plans'); return r.json() })
       .then(d => {
-        const status = { live: !!d.live, available: d.available || {} }
+        const status = { live: !!d.live, available: d.available || {}, direct: !!d.direct }
         try { localStorage.setItem(CACHE_KEY, JSON.stringify(status)) } catch { /* modo privado */ }
         return { ...status, loaded: true }
       })
@@ -131,7 +131,31 @@ export function usePlansStatus() {
   return status
 }
 
-// Abre el pago de Stripe para un plan. Devuelve { error } si no se pudo.
+// Enlaces de pago de Stripe, uno por plan. El pago no necesita cuenta previa:
+// cuando Stripe lo confirma, el servidor crea la cuenta y envía la bienvenida.
+const PAYMENT_LINKS = {
+  entrena: 'https://buy.stripe.com/eVqeV67Df2vigovfhB0co1t',
+  profe: 'https://buy.stripe.com/14AdR24r3ee0fkr7P90co1u',
+  habla: 'https://buy.stripe.com/6oU8wI0aN4Dqegn9Xh0co1v',
+  anual: 'https://buy.stripe.com/5kQ6oA9Ln7PC1tBb1l0co1w',
+}
+
+// Lleva directo al pago de Stripe. Con sesión iniciada, el pago se asocia a
+// esa cuenta; sin sesión, Stripe pide el email y la cuenta se crea al pagar.
+export function goToCheckout(planId, user = null) {
+  const plan = getPlan(planId)
+  const link = PAYMENT_LINKS[planId]
+  if (!plan || !link) return false
+  const url = new URL(link)
+  url.searchParams.set('locale', 'es')
+  if (user?.email) url.searchParams.set('prefilled_email', user.email)
+  if (user?.id) url.searchParams.set('client_reference_id', user.id)
+  track('begin_checkout', { plan: planId, value: plan.value, currency: 'EUR' })
+  window.location.href = url.toString()
+  return true
+}
+
+// Pago iniciado por el servidor (ya no se usa en la compra normal).
 export async function startCheckout(planId, token) {
   const plan = getPlan(planId)
   try {

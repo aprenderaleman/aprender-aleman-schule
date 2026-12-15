@@ -89,6 +89,7 @@ export default function AppSidebar() {
     path === '/registro' ||
     path === '/pricing' ||
     path === '/auto-login' ||
+    path === '/bienvenida' ||
     path === '/test-de-nivel' ||
     path === '/niveau-test' ||
     /^\/admin(\/|$)/.test(path) ||

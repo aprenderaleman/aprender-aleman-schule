@@ -13,6 +13,7 @@ import Landing from './pages/Landing'
 import LandingEs from './pages/LandingEs'
 import { usePlansStatus, trackPageView } from './data/plans'
 import OpenHans from './pages/OpenHans'
+import Bienvenida from './pages/Bienvenida'
 import AvisoLegal from './pages/legal/AvisoLegal'
 import Privacidad from './pages/legal/Privacidad'
 import Condiciones from './pages/legal/Condiciones'
@@ -214,6 +215,7 @@ function AppRoutes() {
         <Route path="/abrir-hans" element={<ProtectedRoute><OpenHans /></ProtectedRoute>} />
         <Route path="/aviso-legal" element={<AvisoLegal />} />
         <Route path="/privacidad" element={<Privacidad />} />
+        <Route path="/bienvenida" element={<Bienvenida />} />
         <Route path="/condiciones" element={<Condiciones />} />
         <Route path="/auto-login" element={<AutoLogin />} />
         <Route path="/pricing" element={<Pricing />} />

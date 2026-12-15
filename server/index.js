@@ -23,6 +23,7 @@ import { setupExamReview } from './examReview.js'
 import { setupHeftProgress } from './heftProgress.js'
 import { setupLeads } from './leads.js'
 import { setupClub } from './club.js'
+import { setupDirectCheckout } from './directCheckout.js'
 import { setupAnalytics } from './analytics.js'
 import { LEVEL_TEST_QUESTIONS, computeLevel as computeLevelTestLevel } from './level-test-bank.js'
 import { getCourseIndex as getC1Index, getLesson as getC1Lesson } from './deutschc1/index.js'
@@ -4120,6 +4121,8 @@ app.get('/api/plans', (req, res) => {
     live: NEW_PLANS_LIVE,
     available: Object.fromEntries(Object.entries(PLAN_PRICES).map(([k, v]) => [k, !!stripe && !!v])),
     refundWindowDays: REFUND_WINDOW_DAYS,
+    // El servidor crea la cuenta al confirmarse el pago (pago sin registro previo).
+    direct: true,
   })
 })
 
@@ -5214,6 +5217,12 @@ app.post('/api/stripe/webhook', express.raw({ type: 'application/json' }), async
           const [rows] = await pool.query('SELECT id FROM users WHERE email = ? LIMIT 1', [session.customer_details.email.toLowerCase()])
           if (rows.length > 0) userId = rows[0].id
         }
+        // Pago directo: si quien paga no tiene cuenta, se crea ahora. En todos
+        // los casos se guarda la compra y sale el correo de bienvenida.
+        if (session.subscription) {
+          try { userId = await directCheckout.resolveUser(session, userId) || userId }
+          catch (e) { console.error('Webhook: direct checkout provisioning failed:', e.message) }
+        }
         if (userId && session.subscription) {
           // El plan viene en los metadatos de nuestro checkout. Un Payment
           // Link no los trae, así que se deduce del precio comprado.
@@ -5632,6 +5641,10 @@ for (const kursDir of ['deutscha1', 'deutscha2', 'deutschb1', 'deutschb2', 'deut
 
 // Registro de los cuadernos (prueba para la garantía): server/heftProgress.js.
 const leads = setupLeads(app, { pool, sendEmail })
+const directCheckout = setupDirectCheckout(app, {
+  pool, sendEmail, bcrypt, jwt, jwtSecret: JWT_SECRET, getSubscriptionInfo, normalizePlan,
+  frontendUrl: (process.env.FRONTEND_URL || 'https://schule.aprender-aleman.de').replace(/\/$/, ''),
+})
 const club = setupClub({ app, pool, b2c, notifyClubSignup, authMiddleware, getSubscriptionInfo })
 setupAnalytics(app, { pool, authMiddleware, adminMiddleware, planPriceEur: { entrena: 9, profe: 15, habla: 145, anual: 99 } })
 

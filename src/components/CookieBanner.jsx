@@ -1,10 +1,12 @@
 import { useEffect, useState } from 'react'
+import { useLocation } from 'react-router-dom'
 import { consentApplies, getConsent, hasMarketingConsent, onConsentOpen, setConsent } from '../utils/consent'
 import { clearMarketingCookies, startMarketing } from '../utils/marketing'
 
 // Banner de consentimiento. «Rechazar» y «Aceptar» pesan lo mismo; hasta que
 // el visitante elige no se carga nada de marketing.
 export default function CookieBanner() {
+  const { pathname } = useLocation()
   const [open, setOpen] = useState(() => consentApplies() && getConsent() === null)
 
   useEffect(() => {
@@ -13,7 +15,9 @@ export default function CookieBanner() {
     return onConsentOpen(() => setOpen(true))
   }, [])
 
-  if (!open) return null
+  // En la página de vuelta del pago no se tapa el formulario de contraseña:
+  // sin decisión no se mide nada, y el aviso vuelve a salir en el panel.
+  if (!open || pathname === '/bienvenida') return null
 
   const choose = accept => {
     const had = hasMarketingConsent()

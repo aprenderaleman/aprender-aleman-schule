@@ -5,7 +5,7 @@ import { Eye, EyeOff, Shield, ExternalLink, Sparkles, Check } from 'lucide-react
 import { useAuth } from '../context/AuthContext'
 import Button from '../components/UI/Button'
 import Logo from '../components/UI/Logo'
-import { getPlan, usePlansStatus, startCheckout, track } from '../data/plans'
+import { getPlan, usePlansStatus, goToCheckout, track } from '../data/plans'
 
 export default function Register() {
   const { register, getToken } = useAuth()
@@ -42,9 +42,10 @@ export default function Register() {
       return setError(result.error)
     }
     track('sign_up', { plan: plan?.id })
-    if (plan && status.available?.[plan.id]) {
-      const pay = await startCheckout(plan.id, getToken())
-      if (pay.ok) return // el navegador ya va camino de Stripe
+    if (plan) {
+      let created = null
+      try { created = JSON.parse(localStorage.getItem('auth_user') || 'null') } catch { /* sin datos */ }
+      if (goToCheckout(plan.id, created || { email: form.email.trim().toLowerCase() })) return // camino de Stripe
       return navigate(`/pricing?plan=${plan.id}`)
     }
     navigate(plan || live ? '/pricing' : '/dashboard')

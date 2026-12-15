@@ -39,6 +39,7 @@ export default function DesktopRail() {
     path === '/registro' ||
     path === '/pricing' ||
     path === '/auto-login' ||
+    path === '/bienvenida' ||
     /^\/ejercicio\//.test(path) ||
     /^\/pruefung\//.test(path)
   )
