@@ -2,8 +2,9 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import {
   ArrowLeft, RefreshCw, AlertTriangle, CheckCircle2, Clock, Video, Lock,
-  Check, X, RotateCcw, Send, Info,
+  RotateCcw, Send, Info,
 } from 'lucide-react'
+import AnswerRows from '../../components/Pruefungen/AnswerRows'
 import {
   API_URL, MODUL, fmtDate, fmtDuration, reviewFetch, notifyReviewsChanged,
 } from '../../utils/examReviews'
@@ -54,50 +55,6 @@ function Pill({ tone = 'gray', children }) {
     purple: 'text-purple-700 dark:text-purple-300 bg-purple-50 dark:bg-purple-900/30',
   }
   return <span className={`inline-flex items-center gap-1 text-xs font-bold px-2.5 py-1 rounded-full ${tones[tone]}`}>{children}</span>
-}
-
-/** Filas pregunta · respuesta · correcta · ✓/✗. En móvil se apilan. */
-function AnswerRows({ rows, firstLabel }) {
-  const grid = 'sm:grid sm:grid-cols-[minmax(0,2fr)_minmax(0,1.3fr)_minmax(0,1.3fr)_2rem] sm:gap-3 sm:items-start'
-  return (
-    <div className="rounded-xl border border-gray-200 dark:border-gray-700 overflow-hidden text-sm">
-      <div className={`hidden ${grid} px-3 py-2 bg-gray-50 dark:bg-gray-900/40 text-xs font-bold text-gray-500 dark:text-gray-400`} aria-hidden="true">
-        <span>{firstLabel}</span><span>Respuesta del alumno</span><span>Correcta</span><span />
-      </div>
-      <ul>
-        {rows.map((r, i) => (
-          <li
-            key={i}
-            className={
-              `${grid} px-3 py-2.5 border-t border-gray-100 dark:border-gray-700 first:border-t-0 sm:first:border-t break-words ` +
-              (r.ok ? '' : 'bg-red-50 dark:bg-red-900/20')
-            }
-          >
-            <div className="min-w-0 text-gray-800 dark:text-gray-100">
-              {r.frage}
-              {r.audioTranscript && (
-                <details className="mt-1">
-                  <summary className="cursor-pointer text-xs font-bold text-purple-600 dark:text-purple-300">Transcripción del audio</summary>
-                  <p className="mt-1 text-xs text-gray-600 dark:text-gray-300 whitespace-pre-wrap">{r.audioTranscript}</p>
-                </details>
-              )}
-            </div>
-            <div className="min-w-0 mt-1 sm:mt-0 text-gray-700 dark:text-gray-200">
-              <span className="sm:hidden text-xs font-bold text-gray-500 dark:text-gray-400">Alumno: </span>{r.antwort}
-            </div>
-            <div className="min-w-0 text-gray-700 dark:text-gray-200">
-              <span className="sm:hidden text-xs font-bold text-gray-500 dark:text-gray-400">Correcta: </span>{r.loesung}
-            </div>
-            <div className="mt-1 sm:mt-0">
-              {r.ok
-                ? <Check size={16} className="text-green-600" aria-label="Correcta" />
-                : <X size={16} className="text-red-600" aria-label="Incorrecta" />}
-            </div>
-          </li>
-        ))}
-      </ul>
-    </div>
-  )
 }
 
 function ProductivePart({ part, criteria, values, readOnly, onChange, onReset }) {
@@ -373,8 +330,8 @@ export default function ExamReviewDetail() {
   }
 
   const back = (
-    <Link to={QUEUE} className="inline-flex items-center gap-1.5 text-sm font-bold text-purple-600 dark:text-purple-300 hover:underline">
-      <ArrowLeft size={15} /> Volver a la cola
+    <Link to={data?.attempt?.status === 'simulation' ? `${QUEUE}?tab=simulacros` : QUEUE} className="inline-flex items-center gap-1.5 text-sm font-bold text-purple-600 dark:text-purple-300 hover:underline">
+      <ArrowLeft size={15} /> {data?.attempt?.status === 'simulation' ? 'Volver a los simulacros' : 'Volver a la cola'}
     </Link>
   )
 
@@ -408,8 +365,9 @@ export default function ExamReviewDetail() {
   }
 
   const legacy = attempt.status === 'legacy'
+  const simulation = attempt.status === 'simulation'
   const confirmed = attempt.status === 'confirmed'
-  const editable = productive.length > 0 && !legacy
+  const editable = productive.length > 0 && !legacy && !simulation
   const readOnly = !editable || attempt.frozen
   const events = data.supervision?.events || []
   const videoUrl = data.supervision?.videoUrl
@@ -441,6 +399,7 @@ export default function ExamReviewDetail() {
                 <CheckCircle2 size={12} /> Confirmado por {attempt.reviewedByName || 'Profesor'} el {fmtDate(attempt.reviewedAt)}
               </Pill>
             )}
+            {simulation && <Pill tone="gray">Simulacro</Pill>}
             {legacy && <Pill tone="gray">Anterior al sistema de revisión</Pill>}
             {attempt.frozen && <Pill tone="purple"><Lock size={12} /> Congelado</Pill>}
           </div>
@@ -475,12 +434,28 @@ export default function ExamReviewDetail() {
         {!editable && (
           <p className="mt-4 flex items-start gap-2 text-sm font-semibold text-gray-600 dark:text-gray-300 bg-gray-50 dark:bg-gray-900/40 rounded-xl px-3 py-2.5">
             <Info size={15} className="shrink-0 mt-0.5" />
-            {legacy
+            {simulation
+              ? 'Es un simulacro de práctica: se muestra solo para consulta y no cuenta para el certificado.'
+              : legacy
               ? 'Este examen es anterior al sistema de revisión: se muestra solo para consulta.'
               : 'Corrección automática: no necesita revisión.'}
           </p>
         )}
       </header>
+
+      {data.partScores?.length > 0 && (
+        <section className={card}>
+          <h2 className="text-base font-extrabold text-gray-800 dark:text-gray-100 mb-3">Puntos por parte</h2>
+          <ul className="space-y-1.5">
+            {data.partScores.map(p => (
+              <li key={p.partId} className="flex items-center justify-between gap-3 text-sm">
+                <span className="min-w-0 text-gray-700 dark:text-gray-200">{p.title}</span>
+                <span className="shrink-0 font-bold text-gray-800 dark:text-gray-100">{p.earned} / {p.possible}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       {/* Nivel aprobado */}
       {lp && (
@@ -561,6 +536,10 @@ export default function ExamReviewDetail() {
             </ul>
           )}
         </section>
+      )}
+
+      {simulation && parts.length === 0 && (
+        <p className="text-sm text-gray-500 dark:text-gray-400">De este simulacro solo se guardó la nota, sin el detalle de las respuestas.</p>
       )}
 
       {/* Partes */}

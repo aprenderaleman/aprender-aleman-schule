@@ -1,13 +1,15 @@
 import React, { useCallback, useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { ClipboardCheck, RefreshCw, Clock, ChevronRight, AlertTriangle, Lock } from 'lucide-react'
 import { useAuth } from '../../context/AuthContext'
+import SimulationList from '../../components/Pruefungen/SimulationList'
 import { MODUL, fmtDate, fmtDay, reviewFetch, notifyReviewsChanged } from '../../utils/examReviews'
 
 const TABS = [
   { key: 'pending', label: 'Pendientes' },
   { key: 'confirmed', label: 'Confirmados' },
   { key: 'all', label: 'Todos' },
+  { key: 'simulacros', label: 'Simulacros' },
 ]
 
 const EMPTY = {
@@ -22,7 +24,10 @@ const EMPTY = {
  */
 export default function ExamReviews() {
   const { user } = useAuth()
-  const [tab, setTab] = useState('pending')
+  const [params, setParams] = useSearchParams()
+  const tab = TABS.some(t => t.key === params.get('tab')) ? params.get('tab') : 'pending'
+  const setTab = key => setParams(key === 'pending' ? {} : { tab: key }, { replace: true })
+  const simulations = tab === 'simulacros'
   const [data, setData] = useState(null)
   const [pendingCount, setPendingCount] = useState(null)
   const [loading, setLoading] = useState(true)
@@ -43,9 +48,9 @@ export default function ExamReviews() {
     setLoading(false)
   }, [])
 
-  useEffect(() => { load(tab) }, [load, tab])
+  useEffect(() => { if (!simulations) load(tab) }, [load, tab, simulations])
 
-  const reviews = data?.reviews || []
+  const reviews = simulations ? [] : data?.reviews || []
   const isAdmin = user?.role === 'admin' || user?.role === 'superadmin'
 
   return (
@@ -65,14 +70,14 @@ export default function ExamReviews() {
             </Link>
           )}
         </div>
-        <button
+        {!simulations && <button
           type="button"
           onClick={() => load(tab)}
           disabled={loading}
           className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border-2 border-gray-200 dark:border-gray-700 text-sm font-bold text-gray-600 dark:text-gray-300 hover:border-purple-300 disabled:opacity-60"
         >
           <RefreshCw size={14} className={loading ? 'animate-spin' : ''} /> Recargar
-        </button>
+        </button>}
       </div>
 
       <div role="tablist" aria-label="Filtrar exámenes" className="flex gap-2 mb-4 overflow-x-auto pb-1">
@@ -98,19 +103,21 @@ export default function ExamReviews() {
         })}
       </div>
 
-      {error && (
+      {simulations && <SimulationList />}
+
+      {!simulations && error && (
         <div role="alert" className="mb-4 flex items-start gap-2 bg-red-50 dark:bg-red-900/30 border border-red-200 dark:border-red-800 text-red-700 dark:text-red-300 rounded-2xl p-4 text-sm font-semibold">
           <AlertTriangle size={16} className="shrink-0 mt-0.5" /> {error}
         </div>
       )}
 
-      {loading && !data && (
+      {!simulations && loading && !data && (
         <div className="flex items-center justify-center py-24">
           <RefreshCw className="animate-spin text-orange-500" size={32} />
         </div>
       )}
 
-      {!loading && !error && reviews.length === 0 && (
+      {!simulations && !loading && !error && reviews.length === 0 && (
         <div className="bg-white dark:bg-gray-800 rounded-2xl border border-gray-200 dark:border-gray-700 p-10 text-center text-gray-500 dark:text-gray-400">
           {EMPTY[tab]}
         </div>

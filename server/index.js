@@ -4861,8 +4861,8 @@ app.get('/api/pruefungen/attempts', authMiddleware, subscriptionMiddleware, asyn
     // Un examen en revisión no enseña la nota provisional de la IA.
     res.json({
       attempts: rows.map(({ reviewStatus, ...r }) => reviewStatus === 'pending'
-        ? { ...r, score: null, passed: null, inReview: true }
-        : { ...r, inReview: false }),
+        ? { ...r, title: getExam(r.examId)?.title || '', score: null, passed: null, inReview: true }
+        : { ...r, title: getExam(r.examId)?.title || '', inReview: false }),
     })
   } catch (err) {
     console.error('List attempts error:', err)

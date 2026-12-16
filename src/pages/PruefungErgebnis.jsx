@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react'
 import { useParams, Link } from 'react-router-dom'
 import { Trophy, AlertTriangle, Clock, CheckCircle2, ArrowLeft, Loader2, UserCheck } from 'lucide-react'
 import Navbar from '../components/Layout/Navbar'
+import AnswerRows from '../components/Pruefungen/AnswerRows'
 import { useAuth } from '../context/AuthContext'
 
 const API_URL = import.meta.env.VITE_API_URL || ''
@@ -16,7 +17,7 @@ const CRITERIA = [
 const fmtDate = d => (d ? new Date(d).toLocaleDateString('es-ES', { dateStyle: 'long' }) : '')
 
 /**
- * Resultado de un examen real ya entregado. Mientras un profesor no confirme
+ * Resultado de un simulacro o de un examen real ya entregado. Mientras un profesor no confirme
  * la nota de Schreiben/Sprechen, el alumno solo ve «En revisión».
  */
 export default function PruefungErgebnis() {
@@ -73,12 +74,14 @@ export default function PruefungErgebnis() {
 
 function Result({ data }) {
   const ok = data.passed
+  // Las preguntas cerradas van en `parts`; aquí solo las tareas con corrección.
+  const tasks = (data.detail || []).filter(d => d.type === 'writing-task' || d.type === 'speaking-task')
   return (
     <>
       <div className={`rounded-2xl p-8 mb-6 text-white ${ok ? 'bg-gradient-to-br from-green-500 to-emerald-600' : 'bg-gradient-to-br from-orange-500 to-red-600'}`}>
         <div className="flex items-start justify-between gap-4">
           <div>
-            <p className="text-sm font-bold uppercase tracking-wide opacity-90">{data.level} · {MODUL[data.module] || data.module}</p>
+            <p className="text-sm font-bold uppercase tracking-wide opacity-90">{data.mode !== 'real' ? 'Simulacro · ' : ''}{data.level} · {MODUL[data.module] || data.module}</p>
             <h1 className="text-3xl md:text-4xl font-extrabold">{ok ? 'Bestanden!' : 'Nicht bestanden'}</h1>
             <p className="text-sm opacity-90 mt-1">{data.title}{data.finishedAt ? ` · ${fmtDate(data.finishedAt)}` : ''}</p>
           </div>
@@ -117,8 +120,44 @@ function Result({ data }) {
         </section>
       )}
 
-      {(data.detail || []).map(d => <TaskFeedback key={d.partId} d={d} />)}
+      {data.mode !== 'real' && data.parts && !data.parts.length && !tasks.length && (
+        <p className="text-sm text-gray-500 dark:text-gray-400">De este simulacro solo se guardó la nota, sin el detalle de las respuestas.</p>
+      )}
+
+      {(data.parts || []).map(p => <ClosedPart key={p.partId} part={p} />)}
+
+      {tasks.map(d => <TaskFeedback key={d.partId} d={d} />)}
     </>
+  )
+}
+
+/** Preguntas cerradas de un simulacro, con la respuesta del alumno y la solución. */
+function ClosedPart({ part }) {
+  const rows = part.questions || (part.fields || []).map(f => ({ frage: f.label, antwort: f.antwort, loesung: f.loesung, ok: f.ok }))
+  const wrong = rows.filter(r => !r.ok).length
+  const texts = [...(part.texts || []), ...(part.sourceText ? [{ text: part.sourceText }] : [])]
+  return (
+    <section className="bg-white dark:bg-gray-800 rounded-2xl border border-gray-200 dark:border-gray-700 p-5 mb-6 space-y-3">
+      <div className="flex items-baseline justify-between gap-3">
+        <h2 className="text-base font-extrabold text-gray-800 dark:text-gray-100">{part.title}</h2>
+        <p className={`shrink-0 text-sm font-bold ${wrong ? 'text-red-600 dark:text-red-300' : 'text-green-600 dark:text-green-400'}`}>
+          {wrong ? `${wrong} ${wrong === 1 ? 'fallo' : 'fallos'}` : 'Todo correcto'}
+        </p>
+      </div>
+      {texts.length > 0 && (
+        <details className="bg-gray-50 dark:bg-gray-700 rounded-xl p-3 text-sm text-gray-700 dark:text-gray-200">
+          <summary className="cursor-pointer font-bold">Ver el texto</summary>
+          {texts.map((t, i) => <p key={i} className="mt-2 whitespace-pre-line">{t.label && <strong className="block">{t.label}</strong>}{t.text}</p>)}
+        </details>
+      )}
+      {part.audioTranscript && (
+        <details className="bg-gray-50 dark:bg-gray-700 rounded-xl p-3 text-sm text-gray-700 dark:text-gray-200">
+          <summary className="cursor-pointer font-bold">Ver la transcripción del audio</summary>
+          <p className="mt-2 whitespace-pre-line">{part.audioTranscript}</p>
+        </details>
+      )}
+      <AnswerRows rows={rows} firstLabel="Pregunta" own />
+    </section>
   )
 }
 

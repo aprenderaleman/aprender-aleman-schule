@@ -86,7 +86,7 @@ export function setupExamReview(app, { pool, authMiddleware, subscriptionMiddlew
   const frontendBase = () => String(process.env.FRONTEND_URL || 'https://schule.aprender-aleman.de').split(',')[0].trim().replace(/\/$/, '')
 
   async function userById(userId) {
-    const [rows] = await pool.query('SELECT id, fullName, email, role, level FROM users WHERE id = ? LIMIT 1', [userId])
+    const [rows] = await pool.query('SELECT id, fullName, email, role FROM users WHERE id = ? LIMIT 1', [userId])
     return rows[0] || null
   }
 
@@ -400,6 +400,10 @@ ${a.reviewNote ? `<p><strong>Comentario del profesor</strong><br>${esc(a.reviewN
     }
   }
 
+  const closedParts = parts => parts
+    .filter(p => p.questions?.length || p.fields?.length)
+    .map(p => ({ partId: p.partId, title: p.title, texts: p.texts, audioTranscript: p.audioTranscript, sourceText: p.sourceText, questions: p.questions, fields: p.fields }))
+
   // ─── Alumno: resultado de un intento propio ──────────────────────────
   app.get('/api/pruefungen/attempts/:id/result', authMiddleware, subscriptionMiddleware, async (req, res) => {
     try {
@@ -422,6 +426,8 @@ ${a.reviewNote ? `<p><strong>Comentario del profesor</strong><br>${esc(a.reviewN
         passed: !!a.passed,
         partScores: exam ? partScores(exam, detail) : [],
         detail: studentDetail(a.mode, detail).map(d => withPartInfo(d, exam, responses)),
+        // Simulacro: también las preguntas con su solución. Del examen real, nunca.
+        parts: a.mode !== 'real' && exam && detail.length ? closedParts(reviewParts(exam, responses, detail)) : [],
         reviewed: a.reviewStatus === 'confirmed' && !!a.reviewedAt,
         reviewNote: a.reviewNote || null,
         reviewedAt: a.reviewedAt || null,
@@ -475,19 +481,62 @@ ${a.reviewNote ? `<p><strong>Comentario del profesor</strong><br>${esc(a.reviewN
     }
   })
 
+  // Simulacros entregados por los alumnos, para saber qué repasar con ellos.
+  // ?q= busca por nombre o correo.
+  app.get('/api/admin/pruefungen/simulations', authMiddleware, staffOnly, async (req, res) => {
+    try {
+      const q = String(req.query.q || '').trim().slice(0, 80)
+      const LIMIT = 200
+      const params = []
+      let where = `mode <> 'real' AND finishedAt IS NOT NULL`
+      if (q) {
+        const like = `%${q.replace(/[\\%_]/g, '\\$&')}%`
+        const [found] = await pool.query('SELECT id FROM users WHERE fullName LIKE ? OR email LIKE ? LIMIT 500', [like, like])
+        if (!found.length) return res.json({ simulations: [], limited: false })
+        where += ' AND userId IN (?)'
+        params.push(found.map(u => u.id))
+      }
+      const [rows] = await pool.query(
+        `SELECT id, userId, level, module, examId, finishedAt, score, maxScore, passed
+           FROM schule_pruefungen_attempts WHERE ${where}
+          ORDER BY finishedAt DESC LIMIT ${LIMIT}`,
+        params
+      )
+      const userIds = [...new Set(rows.map(r => r.userId))]
+      const [users] = userIds.length ? await pool.query('SELECT id, fullName, email FROM users WHERE id IN (?)', [userIds]) : [[]]
+      const byId = Object.fromEntries(users.map(u => [u.id, u]))
+      res.json({
+        limited: rows.length === LIMIT,
+        simulations: rows.map(r => ({
+          attemptId: r.id,
+          student: { name: byId[r.userId]?.fullName || '—', email: byId[r.userId]?.email || '' },
+          level: r.level, module: r.module, examTitle: getExam(r.examId)?.title || r.examId,
+          finishedAt: r.finishedAt, score: Number(r.score), maxScore: Number(r.maxScore),
+          pct: pct(r.score, r.maxScore), passed: !!r.passed,
+        })),
+      })
+    } catch (err) {
+      console.error('simulations list error:', err)
+      res.status(500).json({ error: 'Error al listar los simulacros.' })
+    }
+  })
+
   // Un intento entero para revisarlo: preguntas, respuestas, soluciones,
   // textos, audios, vídeo de supervisión y corrección de la IA.
   app.get('/api/admin/pruefungen/reviews/:id', authMiddleware, staffOnly, async (req, res) => {
     try {
       const attemptId = parseInt(req.params.id)
-      const [rows] = await pool.query(`SELECT * FROM schule_pruefungen_attempts WHERE id = ? AND mode = 'real' LIMIT 1`, [attemptId])
+      const [rows] = await pool.query(`SELECT * FROM schule_pruefungen_attempts WHERE id = ? LIMIT 1`, [attemptId])
       const a = rows[0]
+      const simulation = !!a && a.mode !== 'real'
       if (!a || !a.finishedAt) return res.status(404).json({ error: 'Examen no encontrado.' })
       const exam = getExam(a.examId)
       if (!exam) return res.status(404).json({ error: 'El examen ya no existe en el catálogo.' })
       const user = await userById(a.userId)
       const feedback = parseJson(a.feedback) || {}
-      const parts = reviewParts(exam, parseJson(a.responses), feedback.detail || [])
+      // Un simulacro antiguo sin detalle guardado saldría con todo en blanco y
+      // «mal»: mejor solo la nota.
+      const parts = simulation && !feedback.detail?.length ? [] : reviewParts(exam, parseJson(a.responses), feedback.detail || [])
 
       // Tokens cortos para <audio>/<video> (no mandan cabecera Authorization).
       for (const p of parts) {
@@ -510,7 +559,7 @@ ${a.reviewNote ? `<p><strong>Comentario del profesor</strong><br>${esc(a.reviewN
           aiScore: a.aiScore != null ? Number(a.aiScore) : Number(a.score),
           aiPercentage: pct(a.aiScore ?? a.score, a.maxScore),
           passed: !!a.passed, passPct: PRUEFUNG_PASS_PCT,
-          status: a.reviewStatus || 'legacy',
+          status: simulation ? 'simulation' : (a.reviewStatus || 'legacy'),
           auto: a.reviewStatus === 'confirmed' && !a.reviewedAt,
           reviewedByName: a.reviewedByName || null, reviewedAt: a.reviewedAt || null, reviewNote: a.reviewNote || '',
           frozen: !!a.frozenAt,
@@ -522,7 +571,8 @@ ${a.reviewNote ? `<p><strong>Comentario del profesor</strong><br>${esc(a.reviewN
           events,
           client: feedback.supervision || null,
         },
-        levelPassed: lp[0] || null,
+        levelPassed: simulation ? null : (lp[0] || null),
+        partScores: feedback.detail?.length ? partScores(exam, feedback.detail) : [],
         criteria: CRITERIA.map(k => ({ key: k, label: CRITERIA_LABEL[k], max: 25 })),
       })
     } catch (err) {

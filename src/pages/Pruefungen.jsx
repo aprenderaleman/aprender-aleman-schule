@@ -10,6 +10,7 @@ import Navbar from '../components/Layout/Navbar'
 import Footer from '../components/Layout/Footer'
 import { useAuth } from '../context/AuthContext'
 import CertificateStatus, { useCertStatus } from '../components/Pruefungen/CertificateStatus'
+import MisResultados from '../components/Pruefungen/MisResultados'
 
 const API_URL = import.meta.env.VITE_API_URL || ''
 
@@ -401,6 +402,8 @@ function PruefungsDashboard({ plan, onReset, onRefresh }) {
             <p className="text-xs text-gray-400 mt-1">{counts.lesen + counts.hoeren + counts.schreiben + counts.sprechen} Simulationen bereit</p>
           </motion.div>
         </div>
+
+        <MisResultados />
 
         {/* Modules with simulacros */}
         <h2 className="text-xl font-bold text-gray-800 dark:text-gray-100 mb-4">Die 4 Module</h2>
