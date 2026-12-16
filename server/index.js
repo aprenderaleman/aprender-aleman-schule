@@ -138,10 +138,14 @@ const stripe = STRIPE_SECRET_KEY ? new Stripe(STRIPE_SECRET_KEY) : null
 
 // Planes de venta. «profe» y «anual» reutilizan los precios históricos
 // (15 €/mes y 99 €/año); «entrena» y «habla» necesitan su propio precio.
+// El Club pasó de 145 a 95 €/mes. Si Coolify aún tiene el precio retirado, se
+// usa el nuevo: nadie debe pagar 145 €.
+const CLUB_PRICE_RETIRED = 'price_1Ul8Mj2KdZIeUfmjplSbSFeh'
+const CLUB_PRICE = 'price_1UnKqm2KdZIeUfmjg14mnx9O'
 const PLAN_PRICES = {
   entrena: process.env.STRIPE_PRICE_ID_ENTRENA,
   profe: STRIPE_PRICE_ID,
-  habla: process.env.STRIPE_PRICE_ID_HABLA,
+  habla: process.env.STRIPE_PRICE_ID_HABLA === CLUB_PRICE_RETIRED ? CLUB_PRICE : process.env.STRIPE_PRICE_ID_HABLA,
   anual: STRIPE_PRICE_ID_YEARLY,
 }
 const PLAN_ALIASES = { monthly: 'profe', yearly: 'anual' }
@@ -5709,7 +5713,7 @@ const directCheckout = setupDirectCheckout(app, {
   frontendUrl: (process.env.FRONTEND_URL || 'https://schule.aprender-aleman.de').replace(/\/$/, ''),
 })
 const club = setupClub({ app, pool, b2c, notifyClubSignup, authMiddleware, getSubscriptionInfo })
-setupAnalytics(app, { pool, authMiddleware, adminMiddleware, planPriceEur: { entrena: 9, profe: 15, habla: 145, anual: 99 } })
+setupAnalytics(app, { pool, authMiddleware, adminMiddleware, planPriceEur: { entrena: 9, profe: 15, habla: 95, anual: 99 } })
 
 const heftProgress = setupHeftProgress(app, {
   pool, authMiddleware, deutschC1RoleGate, subscriptionMiddleware, blockIfReadOnly, staffOnly, isExamStaff,

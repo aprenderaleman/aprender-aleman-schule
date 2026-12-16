@@ -31,7 +31,7 @@ export const PLANS = [
   },
   {
     id: 'habla', name: 'Schule + Hans + Club', tagline: 'Con clases de conversación en vivo cada sábado',
-    price: '145', value: 145, period: '/mes', note: 'Unas 4 clases en vivo al mes',
+    price: '95', value: 95, period: '/mes', note: 'Unas 4 clases en vivo al mes',
     includes: ['schule', 'hans', 'club'],
   },
   {
@@ -136,7 +136,7 @@ export function usePlansStatus() {
 const PAYMENT_LINKS = {
   entrena: 'https://buy.stripe.com/eVqeV67Df2vigovfhB0co1t',
   profe: 'https://buy.stripe.com/14AdR24r3ee0fkr7P90co1u',
-  habla: 'https://buy.stripe.com/6oU8wI0aN4Dqegn9Xh0co1v',
+  habla: 'https://buy.stripe.com/6oUdR2cXz0na1tB2uP0co1y',
   anual: 'https://buy.stripe.com/5kQ6oA9Ln7PC1tBb1l0co1w',
 }
 
