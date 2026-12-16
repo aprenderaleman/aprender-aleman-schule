@@ -89,7 +89,7 @@ export const SEQUENCE = [
   [8, lead => ({
     subject: '¿Y si no es para mí?',
     body: `<p>${esc(firstName(lead))}, es normal dudar antes de pagar por algo que no has probado.</p>
-<p>Por eso todos los planes de Schule tienen garantía de 14 días: si no te convence, pides la devolución desde tu perfil con un clic y recuperas el 100 %. Sin explicaciones.</p>
+<p>Por eso todos los planes de Schule tienen garantía de 14 días: si no te convence, <a href="https://aprender-aleman.de/contacto">nos escribes</a> y recuperas el 100 %. Sin explicaciones.</p>
 <p>Y si te quedas, cancelas el día que quieras, tú mismo.</p>`,
     cta: plansCta,
   })],

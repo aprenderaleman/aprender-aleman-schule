@@ -166,7 +166,7 @@ function PricingContent({ user, status, loading, onChoose, paymentCanceled, pres
         <ShieldCheck size={22} className="text-green-600 dark:text-green-400 shrink-0 mt-0.5" />
         <div className="text-sm text-green-900 dark:text-green-200">
           <p className="font-bold">Garantía de 14 días</p>
-          <p className="mt-1">Si Schule no es para ti, pides la devolución desde tu perfil con un clic y recuperas el 100 % de lo que pagaste.</p>
+          <p className="mt-1">Si Schule no es para ti, <a href="https://aprender-aleman.de/contacto" target="_blank" rel="noopener noreferrer" className="underline font-semibold">escríbenos</a> y recuperas el 100 % de lo que pagaste.</p>
         </div>
       </div>
 

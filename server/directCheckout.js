@@ -57,7 +57,7 @@ export function welcomeEmail({ name, email, plan, url, newAccount, frontendUrl }
         ${steps.map(([t, d]) => `<li style="margin-bottom:10px"><strong>${t}.</strong> ${d}</li>`).join('\n        ')}
       </ol>
       <hr style="border:none;border-top:1px solid #E2E8F0;margin:24px 0">
-      <p style="color:#64748B;font-size:13px;margin:0">Tienes 14 días de garantía: si Schule no es para ti, pide la devolución desde tu perfil. Desde ahí también puedes gestionar o cancelar tu suscripción.</p>
+      <p style="color:#64748B;font-size:13px;margin:0">Tienes 14 días de garantía: si Schule no es para ti, <a href="https://aprender-aleman.de/contacto" style="color:#0F2847">escríbenos</a> y te devolvemos el 100 %. Desde tu perfil puedes gestionar o cancelar tu suscripción.</p>
       ${newAccount ? `<p style="color:#64748B;font-size:12px;margin:16px 0 0">Si el botón no funciona, copia esta dirección en tu navegador:<br><span style="word-break:break-all;color:#0F2847">${url}</span></p>` : ''}
     </td></tr>
   </table>
@@ -68,7 +68,7 @@ export function welcomeEmail({ name, email, plan, url, newAccount, frontendUrl }
     `${cta}: ${url}`,
     `Tu email de acceso: ${email}`,
     ...steps.map(([t, d], i) => `${i + 1}. ${t}. ${d.replace(/<[^>]+>/g, '')}`),
-    'Tienes 14 días de garantía: puedes pedir la devolución desde tu perfil.',
+    'Tienes 14 días de garantía: si Schule no es para ti, escríbenos en https://aprender-aleman.de/contacto y te devolvemos el 100 %.',
   ].join('\n\n')
   return { subject, html, text }
 }

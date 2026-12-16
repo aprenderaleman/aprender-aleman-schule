@@ -7,35 +7,16 @@ import { useNavigate, Link } from 'react-router-dom'
 import Navbar from '../components/Layout/Navbar'
 import Button from '../components/UI/Button'
 import Toast from '../components/UI/Toast'
-import { getPlan, track } from '../data/plans'
+import { getPlan } from '../data/plans'
 
 const API_URL = import.meta.env.VITE_API_URL || ''
 
 export default function Profile() {
-  const { user, logout, toast, getToken, showToast, refreshUser } = useAuth()
+  const { user, logout, toast, getToken, showToast } = useAuth()
   const [portalLoading, setPortalLoading] = useState(false)
-  const [refundStep, setRefundStep] = useState('idle')   // idle | confirm | loading
   const plan = getPlan(user?.subscription?.plan)
   const refundableUntil = user?.subscription?.refundableUntil ? new Date(user.subscription.refundableUntil) : null
 
-  const requestRefund = async () => {
-    setRefundStep('loading')
-    try {
-      const res = await fetch(`${API_URL}/api/stripe/refund`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${getToken()}` },
-      })
-      const data = await res.json()
-      if (!res.ok) throw new Error(data.error)
-      track('refund', { plan: plan?.id, value: data.refundedAmount, currency: 'EUR' })
-      showToast(`Devolución hecha: ${data.refundedAmount.toLocaleString('es-ES')} €. Llegará a tu cuenta en unos días.`, 'success')
-      await refreshUser?.()
-      setRefundStep('idle')
-    } catch (err) {
-      showToast(err.message || 'No se pudo completar la devolución.', 'error')
-      setRefundStep('confirm')
-    }
-  }
   const { progress } = useProgress()
   const navigate = useNavigate()
 
@@ -238,39 +219,8 @@ export default function Profile() {
                   <div className="mt-4 pt-4 border-t border-gray-100 dark:border-gray-700">
                     <p className="text-sm text-gray-600 dark:text-gray-300">
                       <strong>Garantía de 14 días</strong> hasta el {refundableUntil.toLocaleDateString('es-ES', { day: 'numeric', month: 'long' })}.
-                      Si Schule no es para ti, te devolvemos el 100 %.
+                      Si Schule no es para ti, <a href="https://aprender-aleman.de/contacto" target="_blank" rel="noopener noreferrer" className="underline font-semibold">escríbenos</a> y te devolvemos el 100 %.
                     </p>
-                    {refundStep === 'idle' ? (
-                      <button
-                        onClick={() => setRefundStep('confirm')}
-                        className="mt-2 text-sm text-gray-500 dark:text-gray-400 underline hover:text-red-500"
-                      >
-                        Solicitar devolución
-                      </button>
-                    ) : (
-                      <div className="mt-3 bg-red-50 dark:bg-red-900/20 rounded-xl p-4">
-                        <p className="text-sm text-red-700 dark:text-red-300">
-                          Te devolvemos todo lo que pagaste y tu suscripción se cancela ahora mismo. Perderás el acceso a Schule. ¿Seguro?
-                        </p>
-                        <div className="flex flex-wrap gap-2 mt-3">
-                          <button
-                            onClick={requestRefund}
-                            disabled={refundStep === 'loading'}
-                            className="inline-flex items-center gap-2 bg-red-500 text-white text-sm font-bold px-4 py-2 rounded-lg hover:bg-red-600 disabled:opacity-60"
-                          >
-                            {refundStep === 'loading' && <Loader2 size={14} className="animate-spin" />}
-                            Sí, devolver y cancelar
-                          </button>
-                          <button
-                            onClick={() => setRefundStep('idle')}
-                            disabled={refundStep === 'loading'}
-                            className="text-sm font-semibold text-gray-600 dark:text-gray-300 px-4 py-2"
-                          >
-                            Me quedo
-                          </button>
-                        </div>
-                      </div>
-                    )}
                   </div>
                 )}
               </div>

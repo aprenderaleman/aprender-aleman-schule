@@ -68,7 +68,7 @@ const FAQ = [
   { q: '¿Me sirve si empiezo de cero?', a: 'Sí. El curso A1 arranca desde tu primera frase en alemán, y en A1 y A2 las explicaciones de gramática están en español.' },
   { q: '¿Para qué exámenes me prepara?', a: 'Los cursos y los simulacros siguen el formato de los certificados de alemán de A1 a C1, con sus cuatro módulos: Lesen, Hören, Schreiben y Sprechen.' },
   { q: '¿Hans habla español?', a: 'Puedes escribirle en español. Hans responde en alemán adaptado a tu nivel y te traduce al español las palabras difíciles, para que practiques sin perderte.' },
-  { q: '¿Cómo funciona la garantía de 14 días?', a: 'Si en los primeros 14 días decides que Schule no es para ti, pides la devolución desde tu perfil con un clic y recuperas el 100 % de lo que pagaste. Sin preguntas.' },
+  { q: '¿Cómo funciona la garantía de 14 días?', a: 'Si en los primeros 14 días decides que Schule no es para ti, nos escribes desde la página de contacto y recuperas el 100 % de lo que pagaste. Sin preguntas.' },
   { q: '¿Puedo cancelar cuando quiera?', a: 'Sí. Cancelas tú mismo desde tu perfil, sin llamadas ni correos.' },
   { q: '¿Cuándo es el Club de conversación?', a: 'Cada sábado a las 16:00 (hora de Berlín), online y en vivo, en grupo y con un profesor alemán nativo. Está incluido en el plan Schule + Hans + Club.' },
   { q: '¿Funciona en el móvil?', a: 'Sí. Schule funciona en el navegador de tu móvil, tablet u ordenador, sin instalar nada.' },
@@ -499,7 +499,7 @@ export default function LandingEs() {
           <ShieldCheck size={44} className="text-green-500 mx-auto mb-4" />
           <h2 className="text-2xl sm:text-3xl font-extrabold mb-3">Pruébalo 14 días. Si no te convence, te devolvemos el 100 %</h2>
           <p className="text-gray-600 dark:text-gray-300 sm:text-lg">
-            Sin formularios y sin tener que dar explicaciones: pides la devolución desde tu perfil con un clic.
+            Sin tener que dar explicaciones: nos escribes y te devolvemos el dinero.
             Y si te quedas, cancelas el día que quieras.
           </p>
         </div>
