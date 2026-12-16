@@ -1,9 +1,10 @@
 import React from 'react'
+import { isStaleVersionError, reloadForNewVersion } from '../utils/staleVersion'
 
 export default class ErrorBoundary extends React.Component {
   constructor(props) {
     super(props)
-    this.state = { hasError: false }
+    this.state = { hasError: false, reloading: false }
   }
 
   static getDerivedStateFromError() {
@@ -12,9 +13,11 @@ export default class ErrorBoundary extends React.Component {
 
   componentDidCatch(error, errorInfo) {
     console.error('App error:', error, errorInfo)
+    if (isStaleVersionError(error) && reloadForNewVersion()) this.setState({ reloading: true })
   }
 
   render() {
+    if (this.state.reloading) return null
     if (this.state.hasError) {
       return (
         <div className="min-h-screen flex items-center justify-center bg-background px-4">
