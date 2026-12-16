@@ -103,9 +103,9 @@ function SectionTitle({ kicker, children, sub }) {
 
 function GuaranteeLine({ className = '' }) {
   return (
-    <p className={`flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-sm text-gray-500 dark:text-gray-400 ${className}`}>
+    <p className={`flex items-center justify-center gap-2 text-sm text-gray-500 dark:text-gray-400 ${className}`}>
       <ShieldCheck size={16} className="text-green-500 shrink-0" />
-      <span>Garantía de devolución de 14 días · Cancelas cuando quieras</span>
+      <span>14 días de garantía: si no es para ti, te devolvemos el 100 %.</span>
     </p>
   )
 }
@@ -239,16 +239,15 @@ export default function LandingEs() {
             <Zap size={15} /> De A1 a C1 · exámenes oficiales<span className="hidden sm:inline"> · para hispanohablantes</span>
           </div>
           <h1 className="text-[1.75rem] sm:text-5xl font-extrabold leading-[1.1] mb-3 sm:mb-5">
-            Aprende alemán con un profe de IA que <span className="text-gradient">conoce tus errores</span>
+            Falla aquí. <span className="text-gradient">No en tu examen de alemán.</span>
           </h1>
           {/* En móvil, texto corto: los dos botones tienen que verse al entrar,
               también con el aviso de cookies abierto. */}
           <p className="sm:hidden text-base text-gray-500 dark:text-gray-400 mb-4 leading-snug">
-            Prepárate para tu examen oficial con ejercicios que te corrigen al instante. Desde 9 € al mes.
+            770 ejercicios corregidos al instante y simulacros con el formato del examen real. Desde 9 € al mes.
           </p>
           <p className="hidden sm:block text-lg text-gray-500 dark:text-gray-400 mb-7 max-w-xl mx-auto lg:mx-0 leading-relaxed">
-            Prepárate para tu examen oficial de alemán: ejercicios que te corrigen al instante, simulacros con el formato del examen real
-            y Hans, tu profe disponible a cualquier hora. Todo en una sola plataforma, desde 9 € al mes.
+            770 ejercicios corregidos al instante y simulacros con el formato del examen real. Desde 9 € al mes.
           </p>
           <div className="flex flex-col sm:flex-row gap-3 justify-center lg:justify-start">
             <Button variant="primary" size="lg" onClick={() => scrollToPlans('hero')} className="w-full sm:w-auto whitespace-nowrap">
@@ -527,7 +526,7 @@ export default function LandingEs() {
         <h2 className="text-3xl sm:text-4xl font-extrabold text-white mb-3">Los geht's. Empieza hoy.</h2>
         <p className="text-orange-100 mb-7 text-lg max-w-xl mx-auto">Diez minutos al día, un profe que conoce tus errores y 14 días para decidir si es para ti.</p>
         <Button variant="dark" size="xl" onClick={() => scrollToPlans('final')}>Ver planes</Button>
-        <p className="text-orange-100 text-sm mt-4">Garantía de devolución de 14 días · Cancelas cuando quieras</p>
+        <p className="text-orange-100 text-sm mt-4">14 días de garantía: si no es para ti, te devolvemos el 100 %.</p>
       </section>
 
       <Footer />
