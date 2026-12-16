@@ -162,7 +162,15 @@ const cancelTsOf = s => s.cancel_at
 // precio es uno de los planes.
 const isSchuleSubscription = s =>
   s?.metadata?.product_family === 'schule' || !!planFromPriceId(s?.items?.data?.[0]?.price?.id)
-const planFromPriceId = id => Object.keys(PLAN_PRICES).find(k => PLAN_PRICES[k] && PLAN_PRICES[k] === id) || null
+// Precios de los enlaces de pago: se reconocen aunque Coolify tenga otros.
+const LINK_PRICES = {
+  price_1Ul8MZ2KdZIeUfmjPHqRPV6d: 'entrena',
+  price_1Ul8Mi2KdZIeUfmjIb7j2Rwo: 'profe',
+  price_1Ul8Mk2KdZIeUfmj3hhDJ6Ja: 'anual',
+  [CLUB_PRICE]: 'habla',
+  [CLUB_PRICE_RETIRED]: 'habla',
+}
+const planFromPriceId = id => Object.keys(PLAN_PRICES).find(k => PLAN_PRICES[k] && PLAN_PRICES[k] === id) || LINK_PRICES[id] || null
 // La oferta nueva (cuatro planes, sin prueba gratis para cuentas nuevas) se
 // activa sola cuando los cuatro precios están configurados. Hasta entonces
 // todo sigue como antes.
@@ -5263,7 +5271,87 @@ app.post('/api/stripe/webhook', express.raw({ type: 'application/json' }), async
     return res.status(400).send(`Webhook Error: ${err.message}`)
   }
 
+  // La academia usa la misma cuenta de Stripe: lo suyo se confirma y se ignora,
+  // sin guardar nada.
+  if (!maybeSchuleEvent(event)) return res.json({ received: true, ignored: true })
+
+  // Primero se guarda y se responde; después se procesa. Si algo falla o el
+  // servidor se reinicia a medias, el repaso periódico lo vuelve a intentar.
   try {
+    await stripeEventsReady
+    await pool.query('INSERT IGNORE INTO schule_stripe_events (eventId, type, payload) VALUES (?, ?, ?)', [event.id, event.type, JSON.stringify(event)])
+  } catch (err) {
+    console.error('[stripe] no se pudo guardar el aviso:', err.message)
+    return res.status(500).json({ error: 'not stored' }) // Stripe lo reintenta
+  }
+  res.json({ received: true })
+  setImmediate(drainStripeEvents)
+})
+
+const stripeEventsReady = pool.query(`
+  CREATE TABLE IF NOT EXISTS schule_stripe_events (
+    eventId VARCHAR(255) NOT NULL PRIMARY KEY,
+    type VARCHAR(64) NOT NULL,
+    payload MEDIUMTEXT NULL,
+    attempts INT NOT NULL DEFAULT 0,
+    lastError VARCHAR(255) NULL,
+    receivedAt DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    processedAt DATETIME NULL,
+    INDEX idx_pending (processedAt, receivedAt)
+  )`).catch(err => console.error('[stripe] no se pudo crear schule_stripe_events:', err.message))
+
+/** ¿Puede ser de Schule? Ante la duda (un pago sin marcar), sí. */
+function maybeSchuleEvent(event) {
+  const o = event.data.object
+  switch (event.type) {
+    case 'checkout.session.completed': {
+      const family = o.metadata?.product_family
+      return family ? family === 'schule' : !!o.subscription && o.metadata?.type !== 'enrollment'
+    }
+    case 'customer.subscription.updated':
+    case 'customer.subscription.deleted':
+      return isSchuleSubscription(o)
+    case 'invoice.payment_failed': {
+      const meta = o.parent?.subscription_details?.metadata || o.subscription_details?.metadata
+      return !meta?.product_family || meta.product_family === 'schule'
+    }
+    default:
+      return false
+  }
+}
+
+// De uno en uno y por orden de llegada. Tras 10 intentos se deja para mirarlo
+// a mano (queda en la tabla con su error).
+let drainingStripe = false
+let drainAgain = false
+async function drainStripeEvents() {
+  if (drainingStripe) { drainAgain = true; return }
+  drainingStripe = true
+  try {
+    await stripeEventsReady
+    const [rows] = await pool.query(
+      'SELECT eventId, payload FROM schule_stripe_events WHERE processedAt IS NULL AND payload IS NOT NULL AND attempts < 10 ORDER BY receivedAt, eventId LIMIT 50')
+    for (const row of rows) {
+      try {
+        await processStripeEvent(JSON.parse(row.payload))
+        // El contenido lleva datos personales: una vez procesado, se borra.
+        await pool.query('UPDATE schule_stripe_events SET processedAt = NOW(), payload = NULL, lastError = NULL WHERE eventId = ?', [row.eventId])
+      } catch (err) {
+        console.error('Webhook handler error:', row.eventId, err)
+        await pool.query('UPDATE schule_stripe_events SET attempts = attempts + 1, lastError = ? WHERE eventId = ?', [String(err.message || err).slice(0, 250), row.eventId])
+      }
+    }
+  } catch (err) {
+    console.error('[stripe] cola de avisos:', err.message)
+  } finally {
+    drainingStripe = false
+    if (drainAgain) { drainAgain = false; setImmediate(drainStripeEvents) }
+  }
+}
+cron.schedule('*/5 * * * *', drainStripeEvents)
+setTimeout(drainStripeEvents, 20_000).unref() // lo que quedó a medias antes de reiniciar
+
+async function processStripeEvent(event) {
     switch (event.type) {
       case 'checkout.session.completed': {
         const session = event.data.object
@@ -5288,7 +5376,10 @@ app.post('/api/stripe/webhook', express.raw({ type: 'application/json' }), async
         // los casos se guarda la compra y sale el correo de bienvenida.
         if (session.subscription) {
           try { userId = await directCheckout.resolveUser(session, userId) || userId }
-          catch (e) { console.error('Webhook: direct checkout provisioning failed:', e.message) }
+          catch (e) {
+            console.error('Webhook: direct checkout provisioning failed:', e.message)
+            if (!userId) throw e // sin cuenta no hay acceso: se reintenta
+          }
         }
         if (userId && session.subscription) {
           // El plan viene en los metadatos de nuestro checkout. Un Payment
@@ -5380,12 +5471,7 @@ app.post('/api/stripe/webhook', express.raw({ type: 'application/json' }), async
         break
       }
     }
-  } catch (err) {
-    console.error('Webhook handler error:', err)
-  }
-
-  res.json({ received: true })
-})
+}
 
 // ─── GOETHE C1 (curso /deutschc1) ────────────────────
 //
