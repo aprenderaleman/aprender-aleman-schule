@@ -149,6 +149,10 @@ const normalizePlan = p => {
   const key = PLAN_ALIASES[p] || p
   return Object.hasOwn(PLAN_PRICES, key) ? key : null
 }
+// Fecha (unix) en que acaba una suscripción cancelada; null si se renueva.
+const cancelTsOf = s => s.cancel_at
+  || (s.cancel_at_period_end ? (s.items?.data?.[0]?.current_period_end || s.current_period_end || null) : null)
+
 // La cuenta de Stripe es compartida con la academia: el webhook recibe también
 // sus pagos. Solo son de Schule las suscripciones marcadas como tales o cuyo
 // precio es uno de los planes.
@@ -191,6 +195,8 @@ const REFUND_WINDOW_DAYS = 14
     'ALTER TABLE schule_subscriptions ADD COLUMN subscribedAt DATETIME NULL',
     'ALTER TABLE schule_subscriptions ADD COLUMN refundedAt DATETIME NULL',
     'ALTER TABLE schule_subscriptions ADD COLUMN noTrial TINYINT(1) DEFAULT 0',
+    // Unix (s) en que termina una suscripción ya cancelada. NULL = se renueva.
+    'ALTER TABLE schule_subscriptions ADD COLUMN cancelAtTs BIGINT NULL',
   ]) {
     try { await pool.query(sql) }
     catch (err) { if (!err.message.includes('Duplicate column')) console.error('[plans-migration]', err.message) }
@@ -507,6 +513,7 @@ async function getSubscriptionInfo(userId) {
     noTrial,
     plansLive: NEW_PLANS_LIVE,
     refundableUntil: refundableUntil && refundableUntil > Date.now() ? new Date(refundableUntil).toISOString() : null,
+    cancelAt: paid && sub.cancelAtTs ? new Date(Number(sub.cancelAtTs) * 1000).toISOString() : null,
     // XP-based trial fields
     xpEarned,
     freeXpLimit: effectiveLimit,
@@ -658,7 +665,7 @@ app.post('/api/auth/login', loginRateLimit, async (req, res) => {
       try {
         const sub = await getSubscriptionInfo(user.id)
         if (sub) {
-          subscription = { status: sub.status, plan: sub.plan, hasHans: sub.hasHans, hasClub: sub.hasClub, noTrial: sub.noTrial, refundableUntil: sub.refundableUntil, trialEndsAt: sub.trialEndsAt, trialActive: sub.trialActive, paid: sub.paid, ssoUser: sub.ssoUser, hasAccess: sub.hasAccess }
+          subscription = { status: sub.status, plan: sub.plan, hasHans: sub.hasHans, hasClub: sub.hasClub, noTrial: sub.noTrial, refundableUntil: sub.refundableUntil, cancelAt: sub.cancelAt, trialEndsAt: sub.trialEndsAt, trialActive: sub.trialActive, paid: sub.paid, ssoUser: sub.ssoUser, hasAccess: sub.hasAccess }
         }
       } catch (subErr) {
         console.error('[login] getSubscriptionInfo failed for user', user.id, ':', subErr.message)
@@ -765,6 +772,7 @@ app.get('/api/auth/me', authMiddleware, async (req, res) => {
         hasClub: subscription.hasClub,
         noTrial: subscription.noTrial,
         refundableUntil: subscription.refundableUntil,
+        cancelAt: subscription.cancelAt,
         xpEarned: subscription.xpEarned,
         xpRemaining: subscription.xpRemaining,
         freeXpLimit: subscription.freeXpLimit,
@@ -963,7 +971,7 @@ app.post('/api/auth/magic-link/consume', async (req, res) => {
     if (user.role === 'student' || user.role === 'schule_student') {
       try {
         const sub = await getSubscriptionInfo(user.id)
-        if (sub) subscription = { status: sub.status, plan: sub.plan, hasHans: sub.hasHans, hasClub: sub.hasClub, noTrial: sub.noTrial, refundableUntil: sub.refundableUntil, trialActive: sub.trialActive, paid: sub.paid, ssoUser: sub.ssoUser, hasAccess: sub.hasAccess }
+        if (sub) subscription = { status: sub.status, plan: sub.plan, hasHans: sub.hasHans, hasClub: sub.hasClub, noTrial: sub.noTrial, refundableUntil: sub.refundableUntil, cancelAt: sub.cancelAt, trialActive: sub.trialActive, paid: sub.paid, ssoUser: sub.ssoUser, hasAccess: sub.hasAccess }
       } catch { /* swallow */ }
     }
 
@@ -4207,6 +4215,61 @@ app.post('/api/stripe/portal', authMiddleware, async (req, res) => {
   }
 })
 
+// ─── STRIPE: CANCELAR SUSCRIPCIÓN ────────────────────
+// Deja de renovarse; el acceso sigue hasta el final del periodo pagado. No
+// devuelve dinero: las devoluciones se piden por correo.
+app.post('/api/stripe/cancel', authMiddleware, blockIfReadOnly, async (req, res) => {
+  try {
+    if (!stripe) return res.status(503).json({ error: 'Stripe no está configurado.' })
+    const userId = req.user.id
+    const [rows] = await pool.query(
+      'SELECT stripeSubscriptionId, subscriptionStatus, cancelAtTs FROM schule_subscriptions WHERE userId = ?', [userId]
+    )
+    const sub = rows[0]
+    if (!sub?.stripeSubscriptionId || sub.subscriptionStatus !== 'active') {
+      return res.status(400).json({ error: 'No tienes una suscripción activa.', code: 'no_subscription' })
+    }
+    if (sub.cancelAtTs) {
+      return res.json({ ok: true, cancelAt: new Date(Number(sub.cancelAtTs) * 1000).toISOString() })
+    }
+    // Nunca tocar una suscripción que no sea de Schule.
+    const current = await stripe.subscriptions.retrieve(sub.stripeSubscriptionId)
+    if (!isSchuleSubscription(current)) throw new Error('subscription is not a Schule plan')
+    const updated = cancelTsOf(current)
+      ? current
+      : await stripe.subscriptions.update(sub.stripeSubscriptionId, { cancel_at_period_end: true })
+    const ts = cancelTsOf(updated)
+    if (!ts) throw new Error('Stripe did not return an end date')
+    await pool.query('UPDATE schule_subscriptions SET cancelAtTs = ?, updatedAt = NOW() WHERE userId = ?', [ts, userId])
+    const cancelAt = new Date(ts * 1000).toISOString()
+    res.json({ ok: true, cancelAt })
+
+    // Confirmación por correo. Si falla, la cancelación ya está hecha.
+    try {
+      const [[u]] = await pool.query('SELECT email FROM users WHERE id = ?', [userId])
+      const date = new Date(ts * 1000).toLocaleDateString('es-ES', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Europe/Berlin' })
+      const lines = [
+        'Hola:',
+        'Hemos cancelado tu suscripción de Schule. No se te volverá a cobrar.',
+        `Puedes seguir usando Schule hasta el ${date}.`,
+      ]
+      if (u?.email) {
+        await sendEmail({
+          to: u.email,
+          subject: 'Tu suscripción de Schule está cancelada',
+          html: lines.map(l => `<p>${l}</p>`).join('\n'),
+          text: lines.join('\n\n'),
+        })
+      }
+    } catch (mailErr) {
+      console.error('[cancel] confirmation email failed:', mailErr.message)
+    }
+  } catch (err) {
+    console.error('Stripe cancel error:', err.message)
+    if (!res.headersSent) res.status(500).json({ error: 'No se pudo cancelar en este momento.' })
+  }
+})
+
 // ─── STRIPE: GET SUBSCRIPTION STATUS ─────────────────
 // Garantía de 14 días: devuelve lo pagado desde el alta y cancela la
 // suscripción en el acto. Una sola vez por cuenta.
@@ -5238,7 +5301,7 @@ app.post('/api/stripe/webhook', express.raw({ type: 'application/json' }), async
           await pool.query(
             `INSERT INTO schule_subscriptions (userId, trialEndsAt, subscriptionStatus, stripeSubscriptionId, stripeCustomerId, ssoUser, plan, subscribedAt)
              VALUES (?, NOW(), 'active', ?, ?, 0, ?, NOW())
-             ON DUPLICATE KEY UPDATE subscriptionStatus = 'active', stripeSubscriptionId = VALUES(stripeSubscriptionId),
+             ON DUPLICATE KEY UPDATE subscriptionStatus = 'active', cancelAtTs = NULL, stripeSubscriptionId = VALUES(stripeSubscriptionId),
                stripeCustomerId = VALUES(stripeCustomerId), plan = VALUES(plan), subscribedAt = NOW(), updatedAt = NOW()`,
             [userId, session.subscription, session.customer, plan]
           )
@@ -5269,14 +5332,14 @@ app.post('/api/stripe/webhook', express.raw({ type: 'application/json' }), async
         const newPlan = planFromPriceId(subscription.items?.data?.[0]?.price?.id)
         if (userId) {
           await pool.query(
-            `UPDATE schule_subscriptions SET subscriptionStatus = ?, plan = COALESCE(?, plan), updatedAt = NOW() WHERE userId = ?`,
-            [mappedStatus, newPlan, userId]
+            `UPDATE schule_subscriptions SET subscriptionStatus = ?, plan = COALESCE(?, plan), cancelAtTs = ?, updatedAt = NOW() WHERE userId = ?`,
+            [mappedStatus, newPlan, cancelTsOf(subscription), userId]
           )
         } else {
           // Fallback: locate row by stripeSubscriptionId / stripeCustomerId
           await pool.query(
-            `UPDATE schule_subscriptions SET subscriptionStatus = ?, plan = COALESCE(?, plan), updatedAt = NOW() WHERE stripeSubscriptionId = ? OR stripeCustomerId = ?`,
-            [mappedStatus, newPlan, subscription.id, subscription.customer]
+            `UPDATE schule_subscriptions SET subscriptionStatus = ?, plan = COALESCE(?, plan), cancelAtTs = ?, updatedAt = NOW() WHERE stripeSubscriptionId = ? OR stripeCustomerId = ?`,
+            [mappedStatus, newPlan, cancelTsOf(subscription), subscription.id, subscription.customer]
           )
         }
         club.sync()
@@ -5288,12 +5351,12 @@ app.post('/api/stripe/webhook', express.raw({ type: 'application/json' }), async
         let userId = subscription.metadata?.userId
         if (userId) {
           await pool.query(
-            `UPDATE schule_subscriptions SET subscriptionStatus = 'canceled', stripeSubscriptionId = NULL, updatedAt = NOW() WHERE userId = ?`,
+            `UPDATE schule_subscriptions SET subscriptionStatus = 'canceled', stripeSubscriptionId = NULL, cancelAtTs = NULL, updatedAt = NOW() WHERE userId = ?`,
             [userId]
           )
         } else {
           await pool.query(
-            `UPDATE schule_subscriptions SET subscriptionStatus = 'canceled', stripeSubscriptionId = NULL, updatedAt = NOW() WHERE stripeSubscriptionId = ? OR stripeCustomerId = ?`,
+            `UPDATE schule_subscriptions SET subscriptionStatus = 'canceled', stripeSubscriptionId = NULL, cancelAtTs = NULL, updatedAt = NOW() WHERE stripeSubscriptionId = ? OR stripeCustomerId = ?`,
             [subscription.id, subscription.customer]
           )
         }

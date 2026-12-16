@@ -12,11 +12,29 @@ import { getPlan } from '../data/plans'
 const API_URL = import.meta.env.VITE_API_URL || ''
 
 export default function Profile() {
-  const { user, logout, toast, getToken, showToast } = useAuth()
+  const { user, logout, toast, getToken, showToast, refreshUser } = useAuth()
   const [portalLoading, setPortalLoading] = useState(false)
+  const [cancelStep, setCancelStep] = useState('idle')   // idle | confirm | loading | error
   const plan = getPlan(user?.subscription?.plan)
+  const cancelAt = user?.subscription?.cancelAt ? new Date(user.subscription.cancelAt) : null
   const refundableUntil = user?.subscription?.refundableUntil ? new Date(user.subscription.refundableUntil) : null
 
+  const cancelSubscription = async () => {
+    setCancelStep('loading')
+    try {
+      const res = await fetch(`${API_URL}/api/stripe/cancel`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${getToken()}` },
+      })
+      const data = await res.json()
+      if (!res.ok) throw new Error(data.error)
+      await refreshUser?.()
+      setCancelStep('idle')
+      showToast('Suscripción cancelada. No se te volverá a cobrar.', 'success')
+    } catch {
+      setCancelStep('error')
+    }
+  }
   const { progress } = useProgress()
   const navigate = useNavigate()
 
@@ -187,8 +205,10 @@ export default function Profile() {
                 <div className="bg-green-50 dark:bg-green-900/20 rounded-xl p-4 flex items-center gap-3 mb-3">
                   <Zap size={20} className="text-green-500 shrink-0" />
                   <div>
-                    <p className="font-bold text-green-700 dark:text-green-300">Suscripción activa{plan ? `: ${plan.name}` : ''}</p>
-                    <p className="text-sm text-green-600/70 dark:text-green-400/70">{plan ? `${plan.price} €${plan.period}. ` : ''}Cancelas cuando quieras.</p>
+                    <p className="font-bold text-green-700 dark:text-green-300">{cancelAt ? 'Suscripción cancelada' : 'Suscripción activa'}{plan ? `: ${plan.name}` : ''}</p>
+                    <p className="text-sm text-green-600/70 dark:text-green-400/70">{plan ? `${plan.price} €${plan.period}. ` : ''}{cancelAt
+                      ? `No se te volverá a cobrar. Tienes acceso hasta el ${cancelAt.toLocaleDateString('es-ES', { day: 'numeric', month: 'long', year: 'numeric' })}.`
+                      : 'Cancelas cuando quieras.'}</p>
                   </div>
                 </div>
                 <button
@@ -212,8 +232,42 @@ export default function Profile() {
                   className="text-sm text-orange-500 font-semibold hover:text-orange-600 flex items-center gap-1"
                 >
                   {portalLoading ? <Loader2 size={14} className="animate-spin" /> : <ExternalLink size={14} />}
-                  Gestionar o cancelar suscripción
+                  Facturas y método de pago
                 </button>
+
+                {!cancelAt && (cancelStep === 'idle' ? (
+                  <button
+                    onClick={() => setCancelStep('confirm')}
+                    className="mt-4 w-full sm:w-auto text-sm font-semibold px-4 py-2.5 rounded-xl border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-200 hover:border-red-400 hover:text-red-500"
+                  >
+                    Cancelar suscripción
+                  </button>
+                ) : (
+                  <div className="mt-4 bg-gray-50 dark:bg-gray-700/50 rounded-xl p-4">
+                    <p className="text-sm text-gray-700 dark:text-gray-200">
+                      {cancelStep === 'error'
+                        ? <>No hemos podido cancelarla ahora. Inténtalo otra vez o <a href="https://aprender-aleman.de/contacto" target="_blank" rel="noopener noreferrer" className="underline font-semibold">escríbenos</a> y lo hacemos por ti.</>
+                        : 'No se te volverá a cobrar y podrás usar Schule hasta el final del periodo que ya pagaste. ¿Cancelamos?'}
+                    </p>
+                    <div className="flex flex-wrap gap-2 mt-3">
+                      <button
+                        onClick={cancelSubscription}
+                        disabled={cancelStep === 'loading'}
+                        className="inline-flex items-center gap-2 bg-red-500 text-white text-sm font-bold px-4 py-2 rounded-lg hover:bg-red-600 disabled:opacity-60"
+                      >
+                        {cancelStep === 'loading' && <Loader2 size={14} className="animate-spin" />}
+                        Sí, cancelar
+                      </button>
+                      <button
+                        onClick={() => setCancelStep('idle')}
+                        disabled={cancelStep === 'loading'}
+                        className="text-sm font-semibold text-gray-600 dark:text-gray-300 px-4 py-2"
+                      >
+                        Volver
+                      </button>
+                    </div>
+                  </div>
+                ))}
 
                 {refundableUntil && (
                   <div className="mt-4 pt-4 border-t border-gray-100 dark:border-gray-700">
