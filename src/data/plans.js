@@ -53,7 +53,9 @@ function attribution() {
     if (saved && Date.now() - saved.t < 30 * 86_400_000) return saved
     const q = new URLSearchParams(window.location.search)
     let source = q.get('utm_source'), medium = q.get('utm_medium')
-    const campaign = q.get('utm_campaign')
+    // Con el anuncio concreto (utm_content), el panel separa los resultados
+    // por anuncio: «campaña · anuncio».
+    const campaign = [q.get('utm_campaign'), q.get('utm_content')].filter(Boolean).join(' · ')
     if (!source && q.get('gclid')) { source = 'google'; medium = medium || 'cpc' }
     if (!source && q.get('fbclid')) { source = 'meta'; medium = medium || 'paid' }
     if (!source && document.referrer) {
