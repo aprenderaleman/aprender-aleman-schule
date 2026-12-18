@@ -3,6 +3,8 @@ import { Link } from 'react-router-dom'
 import C1LessonBody from './C1LessonBody'
 import { renderInline } from './inline'
 import { lessonArt, useDisenoV2 } from './lessonArt'
+import WordTapper from '../Vocab/WordTapper'
+import { useVocab, cleanWord, splitWort, levelFromKurs } from '../../utils/vocab'
 
 const pad = n => String(n).padStart(2, '0')
 
@@ -59,6 +61,20 @@ export default function C1Lesson({ lesson, kurs, heftState }) {
   const art = v2 ? lessonArt(kurs, lesson.id) : null
   const heftDone = !!heftState?.completedAt
   const heftUrl = `${kurs.base}/${lesson.id}/heft`
+  const vocab = useVocab()
+  const vocabRef = { level: levelFromKurs(kurs.name), ref: `${kurs.base.replace('/', '')}:${lesson.id}` }
+  // Las palabras de las tablas de la lección ya traen traducción revisada:
+  // al tocarlas en el texto no hace falta consultar al traductor.
+  const known = {}
+  for (const b of lesson.content || []) {
+    if (b.type !== 'wortschatz') continue
+    for (const w of b.items || []) {
+      const { de, note } = splitWort(w.wort)
+      const entry = { de, es: cleanWord(w.es), note }
+      known[de.toLowerCase()] = entry
+      known[de.replace(/^(der|die|das|sich)\s+/i, '').toLowerCase()] = entry
+    }
+  }
   return (
     <div className={'c1-wrap' + (v2 ? ' c1-v2' : '')} data-block={v2 ? lesson.block : undefined}>
       {lesson.ready ? (
@@ -81,7 +97,12 @@ export default function C1Lesson({ lesson, kurs, heftState }) {
             </Link>
           )}
           <hr className="c1-rule" />
-          <C1LessonBody content={lesson.content || []} next={lesson.next} base={kurs.base} v2={v2} art={art} />
+          {vocab.available && (
+            <p className="vocab-hint">💡 Toca cualquier palabra en alemán para ver su traducción y guardarla en tu vocabulario.</p>
+          )}
+          <WordTapper source="kurs" sourceRef={vocabRef.ref} level={vocabRef.level} known={known}>
+            <C1LessonBody content={lesson.content || []} next={lesson.next} base={kurs.base} v2={v2} art={art} vocabRef={vocabRef} />
+          </WordTapper>
         </>
       ) : (
         <div className="c1-placeholder">

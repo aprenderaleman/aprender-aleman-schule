@@ -14,6 +14,7 @@ import ReviewChallenge from '../components/Dashboard/ReviewChallenge'
 import LearningRoadmap from '../components/Dashboard/LearningRoadmap'
 import NextExerciseCard from '../components/Dashboard/NextExerciseCard'
 import ClubCard from '../components/Dashboard/ClubCard'
+import VocabToday from '../components/Dashboard/VocabToday'
 import ReviewPrompt from '../components/UI/ReviewPrompt'
 import AnimatedNumber from '../components/UI/AnimatedNumber'
 import Toast from '../components/UI/Toast'
@@ -82,6 +83,9 @@ export default function Dashboard() {
 
         {/* Next exercise CTA — drives the learning path */}
         <NextExerciseCard />
+
+        {/* Repaso diario de vocabulario: 5 minutos */}
+        <VocabToday />
 
         {/* Review challenge — earn +2000 XP for trial users (only shown if not yet reviewed) */}
         <ReviewChallenge />

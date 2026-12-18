@@ -26,6 +26,7 @@ import Progress from './pages/Progress'
 import Profile from './pages/Profile'
 import Achievements from './pages/Achievements'
 import Flashcards from './pages/Flashcards'
+import Wortschatz from './pages/Wortschatz'
 import Pricing from './pages/Pricing'
 import AutoLogin from './pages/AutoLogin'
 import Pruefungen from './pages/Pruefungen'
@@ -60,6 +61,7 @@ const AdminSupervision = lazy(() => import('./pages/admin/AdminSupervision'))
 // Revisión de exámenes (equipo docente: teacher, admin, superadmin)
 const ExamReviews = lazy(() => import('./pages/staff/ExamReviews'))
 const HeftStudents = lazy(() => import('./pages/staff/HeftStudents'))
+const VocabStaff = lazy(() => import('./pages/staff/VocabStaff'))
 const ExamReviewDetail = lazy(() => import('./pages/staff/ExamReviewDetail'))
 
 // Cursos por nivel — chunk propio, solo se descargan al entrar
@@ -233,6 +235,7 @@ function AppRoutes() {
         <Route path="/perfil" element={<ProtectedRoute><Profile /></ProtectedRoute>} />
         <Route path="/logros" element={<PaidRoute><Achievements /></PaidRoute>} />
         <Route path="/flashcards" element={<PaidRoute><Flashcards /></PaidRoute>} />
+        <Route path="/wortschatz" element={<PaidRoute><Wortschatz /></PaidRoute>} />
         {/* Catálogo de los cursos por nivel (A1-C1) */}
         <Route path="/cursos" element={<PaidRoute><Cursos /></PaidRoute>} />
         <Route path="/wiederholung" element={<PaidRoute><Wiederholung /></PaidRoute>} />
@@ -258,6 +261,7 @@ function AppRoutes() {
         {/* Revisión de exámenes — equipo docente */}
         <Route path="/revision-examenes" element={<StaffRoute><ExamReviews /></StaffRoute>} />
         <Route path="/cuadernos-alumnos" element={<StaffRoute><HeftStudents /></StaffRoute>} />
+        <Route path="/vocabulario-alumnos" element={<StaffRoute><VocabStaff /></StaffRoute>} />
         <Route path="/revision-examenes/:attemptId" element={<StaffRoute><ExamReviewDetail /></StaffRoute>} />
         {/* Admin routes */}
         <Route path="/admin" element={<AdminRoute><AdminDashboard /></AdminRoute>} />

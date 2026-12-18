@@ -8,6 +8,7 @@ import {
 } from 'recharts'
 
 import MarketingPanel from '../../components/Dashboard/MarketingPanel'
+import VocabMetrics from '../../components/Dashboard/VocabMetrics'
 
 const API_URL = import.meta.env.VITE_API_URL || ''
 
@@ -197,6 +198,7 @@ export default function AdminDashboard() {
       </motion.div>
 
       <MarketingPanel />
+      <VocabMetrics />
 
       {/* Stats Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">

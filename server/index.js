@@ -25,6 +25,7 @@ import { setupLeads } from './leads.js'
 import { setupClub } from './club.js'
 import { setupDirectCheckout } from './directCheckout.js'
 import { setupAnalytics } from './analytics.js'
+import { setupVocab } from './vocab.js'
 import { LEVEL_TEST_QUESTIONS, computeLevel as computeLevelTestLevel } from './level-test-bank.js'
 import { getCourseIndex as getC1Index, getLesson as getC1Lesson } from './deutschc1/index.js'
 import { getCourseIndex as getB2Index, getLesson as getB2Lesson } from './deutschb2/index.js'
@@ -404,6 +405,7 @@ async function aiDailyCap(req, res, next) {
       `SELECT COUNT(*) AS n FROM schule_ai_usage
        WHERE userId = ?
          AND cacheHit = 0
+         AND endpoint <> 'vocab-lookup'
          AND createdAt >= DATE_SUB(NOW(), INTERVAL 24 HOUR)`,
       [userId]
     )
@@ -5090,6 +5092,7 @@ async function getStudentContext(userId, userLevel) {
       [userId, lvl]
     )
 
+    const vocabWords = await vocab.hansWords(userId)
     const completed = Number(pathRows[0]?.n || 0)
     const total = LEVEL_EXERCISE_TOTALS[lvl] || 0
     const pathPct = total > 0 ? Math.min(100, Math.round((100 * completed) / total)) : 0
@@ -5100,6 +5103,7 @@ async function getStudentContext(userId, userLevel) {
       pathPct,
       completed,
       total,
+      vocabWords,
       recentErrors: recentErrRows.slice(0, 5).map(r => ({
         type: r.exerciseType, id: r.exerciseId, score: r.score,
       })),
@@ -5157,7 +5161,8 @@ ${context.recentErrors.length > 0
 ${Object.keys(context.pruefungen).length > 0
   ? `- Prüfungen (echter Modus) für ${userLevel}: ${Object.entries(context.pruefungen)
       .map(([m, v]) => `${m} ${v.pct}%${v.passed ? ' ✓' : ''}`).join(', ')}`
-  : `- Noch keine echte Prüfung für ${userLevel} gemacht`}` : ''
+  : `- Noch keine echte Prüfung für ${userLevel} gemacht`}${context.vocabWords?.length ? `
+- Wörter, die ${userName} gerade in "Mein Wortschatz" lernt (mit * = fallen ihm/ihr schwer): ${context.vocabWords.map(w => `${w.de}${w.hard ? '*' : ''} (${w.es})`).join('; ')}` : ''}` : ''
 
   return `Du heißt HANS und bist der persönliche KI-Deutschlehrer von ${userName} innerhalb der App SCHULE. Anders als andere Chatbots kennst du den Fortschritt und die Fehler deines Schülers.
 
@@ -5179,6 +5184,7 @@ REGELN:
 - Erkläre Grammatik klar mit Tabellen und Beispielen.
 - Korrigiere Fehler mit Warum + Merksatz zum Behalten.
 - Nutze den Kontext oben: wenn der Schüler zuletzt schlecht abgeschnitten hat, biete Übungshilfe zu genau dem Thema an.
+- Wenn oben Wörter aus "Mein Wortschatz" stehen: Baue pro Antwort höchstens ein oder zwei davon natürlich in deine Beispiele oder Fragen ein, damit der Schüler sie im Kontext wiedersieht und selbst benutzt. Wenn er darum bittet, seine Wörter zu üben ("Übe meine Wörter mit mir"), führe ein kurzes Gespräch: Stelle jeweils EINE Frage, die er mit einem dieser Wörter beantworten muss, korrigiere kurz und geh zum nächsten Wort.
 - Halte Antworten kompakt (3-6 Sätze), außer bei Tabellen oder detaillierten Erklärungen.
 - Bei technischen Fragen zur App → schlag den Modus "Support" vor.${ctxBlock}`
 }
@@ -5800,6 +5806,10 @@ const directCheckout = setupDirectCheckout(app, {
 })
 const club = setupClub({ app, pool, b2c, notifyClubSignup, authMiddleware, getSubscriptionInfo })
 setupAnalytics(app, { pool, authMiddleware, adminMiddleware, planPriceEur: { entrena: 9, profe: 15, habla: 95, anual: 99 } })
+const vocab = setupVocab(app, {
+  pool, authMiddleware, subscriptionMiddleware, blockIfReadOnly, staffOnly, adminMiddleware,
+  aiRateLimit, callAnthropicRaw, recordAIUsage, model: DEFAULT_ANTHROPIC_MODEL, hasAI: !!ANTHROPIC_API_KEY,
+})
 
 const heftProgress = setupHeftProgress(app, {
   pool, authMiddleware, deutschC1RoleGate, subscriptionMiddleware, blockIfReadOnly, staffOnly, isExamStaff,

@@ -25,6 +25,7 @@ const MODES = {
 // Contextual quick prompts that Hans understands — visible when the
 // chat is empty. Alumno da un click en vez de escribir.
 const QUICK_PROMPTS = [
+  'Übe meine gespeicherten Wörter mit mir (practica conmigo mis palabras guardadas).',
   '¿Cuál fue mi último error? Ayúdame a repasarlo.',
   '¿En qué tema debería enfocarme para llegar a mi próximo nivel?',
   'Hazme una pregunta rápida de gramática para practicar.',

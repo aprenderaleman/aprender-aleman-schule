@@ -1,6 +1,8 @@
 import React, { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { renderInline } from './inline'
+import SaveWordButton, { SaveAllButton } from '../Vocab/SaveWordButton'
+import { cleanWord, splitWort } from '../../utils/vocab'
 
 const pad = n => String(n).padStart(2, '0')
 
@@ -260,7 +262,12 @@ function Uebung({ block }) {
 }
 
 // Kernwortschatz — palabra con artículo, colocación típica, significado
-function Wortschatz({ block }) {
+function Wortschatz({ block, vocabRef }) {
+  // Cada palabra se puede guardar en «Mein Wortschatz»; la colocación va como frase de ejemplo.
+  const items = block.items.map(w => ({
+    ...splitWort(w.wort), es: cleanWord(w.es), example: cleanWord(w.kollokation) || null,
+    source: 'kurs', sourceRef: vocabRef?.ref || null, level: vocabRef?.level || null,
+  }))
   return (
     <>
       <Eyebrow>{block.eyebrow || 'Kernwortschatz'}</Eyebrow>
@@ -272,7 +279,7 @@ function Wortschatz({ block }) {
           <tbody>
             {block.items.map((w, i) => (
               <tr key={i}>
-                <td className="c1-k">{w.wort}</td>
+                <td className="c1-k"><div className="c1-ws-w"><span>{w.wort}</span><SaveWordButton item={items[i]} /></div></td>
                 <td>{renderInline(w.kollokation)}</td>
                 <td className="c1-ws-es">{w.es}</td>
               </tr>
@@ -280,6 +287,7 @@ function Wortschatz({ block }) {
           </tbody>
         </table>
       </div>
+      <SaveAllButton items={items} />
       {block.hinweis && <p className="c1-ws-hinweis">{renderInline(block.hinweis)}</p>}
     </>
   )
@@ -506,10 +514,10 @@ function Ausblick({ block, next, base }) {
   )
 }
 
-export default function C1LessonBody({ content, next, base, v2 = false, art = null }) {
+export default function C1LessonBody({ content, next, base, v2 = false, art = null, vocabRef = null }) {
   const renderBlock = (block, i) => {
         switch (block.type) {
-          case 'wortschatz':       return <Wortschatz       block={block} key={i} />
+          case 'wortschatz':       return <Wortschatz       block={block} vocabRef={vocabRef} key={i} />
           case 'pruefungsaufgabe': return <Pruefungsaufgabe block={block} key={i} />
           case 'selbstcheck':      return <Selbstcheck      block={block} key={i} />
           case 'ausblick':         return <Ausblick         block={block} next={next} base={base} key={i} />

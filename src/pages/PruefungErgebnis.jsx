@@ -1,5 +1,7 @@
 import React, { useEffect, useState } from 'react'
 import { useParams, Link } from 'react-router-dom'
+import WordTapper from '../components/Vocab/WordTapper'
+import { useVocab } from '../utils/vocab'
 import { Trophy, AlertTriangle, Clock, CheckCircle2, ArrowLeft, Loader2, UserCheck } from 'lucide-react'
 import Navbar from '../components/Layout/Navbar'
 import AnswerRows from '../components/Pruefungen/AnswerRows'
@@ -22,6 +24,7 @@ const fmtDate = d => (d ? new Date(d).toLocaleDateString('es-ES', { dateStyle: '
  */
 export default function PruefungErgebnis() {
   const { attemptId } = useParams()
+  const vocab = useVocab()
   const { getToken } = useAuth()
   const [data, setData] = useState(null)
   const [error, setError] = useState(null)
@@ -66,7 +69,14 @@ export default function PruefungErgebnis() {
           </div>
         )}
 
-        {data && !data.inReview && <Result data={data} />}
+        {data && !data.inReview && (
+          <WordTapper source="pruefung" sourceRef={`pruefung:${attemptId}`} level={data.level}>
+            {vocab.available && (data.parts?.length > 0 || (data.detail || []).length > 0) && (
+              <p className="text-sm text-gray-500 dark:text-gray-400 mb-4">💡 Toca cualquier palabra en alemán de la corrección para traducirla y guardarla en tu vocabulario.</p>
+            )}
+            <Result data={data} />
+          </WordTapper>
+        )}
       </main>
     </div>
   )

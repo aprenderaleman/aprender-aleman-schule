@@ -3,10 +3,11 @@ import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
 import {
   Home, BookOpen, Layers, GraduationCap, BarChart2, Trophy, User,
-  Target, CreditCard, LogOut, X, Zap, Bot, ExternalLink, Library, ClipboardCheck, RotateCw, Users,
+  Target, CreditCard, LogOut, X, Zap, Bot, ExternalLink, Library, ClipboardCheck, RotateCw, Users, BookMarked,
 } from 'lucide-react'
 import { isReviewStaff, usePendingExamReviews } from '../../utils/examReviews'
 import { useSrsCount } from '../../utils/srsCount'
+import { useVocab } from '../../utils/vocab'
 import { useAuth } from '../../context/AuthContext'
 import { useProgress } from '../../context/ProgressContext'
 import { useSidebar } from '../../context/SidebarContext'
@@ -19,6 +20,7 @@ const NAV_ITEMS = [
   { to: '/ejercicios',    icon: BookOpen,       label: 'Übungen' },
   { to: '/wiederholung',  icon: RotateCw,       label: 'Wiederholung', badge: 'srs' },
   { to: '/flashcards',    icon: Layers,         label: 'Karteikarten' },
+  { to: '/wortschatz',    icon: BookMarked,     label: 'Mein Wortschatz', badge: 'vocab' },
   { to: '/pruefungen',    icon: GraduationCap,  label: 'Prüfungen' },
   { to: '/test-de-nivel', icon: Target,         label: 'Niveau-Test' },
   { to: '/progreso',      icon: BarChart2,      label: 'Fortschritt' },
@@ -31,6 +33,7 @@ const CLUB_ITEM = { href: 'https://b2c.aprender-aleman.de', icon: Users, label: 
 // Solo equipo docente (teacher, admin, superadmin): va justo tras «Prüfungen».
 const STAFF_REVIEW_ITEM = { to: '/revision-examenes', icon: ClipboardCheck, label: 'Revisión de exámenes', staffReview: true }
 const STAFF_HEFT_ITEM = { to: '/cuadernos-alumnos', icon: Library, label: 'Cuadernos de alumnos' }
+const STAFF_VOCAB_ITEM = { to: '/vocabulario-alumnos', icon: BookMarked, label: 'Vocabulario de alumnos' }
 
 const SECONDARY_ITEMS = [
   { to: '/perfil',  icon: User,        label: 'Profil' },
@@ -63,13 +66,14 @@ export default function AppSidebar() {
   const navigate = useNavigate()
   const pendingReviews = usePendingExamReviews(user?.role)
   const srsCount = useSrsCount(!!user)
+  const vocab = useVocab(!!user)
 
   if (!user) return null
 
   // El plan Schule (9 €) no incluye a Hans.
   const noHans = user.subscription?.hasHans === false
   const navItems = isReviewStaff(user.role)
-    ? NAV_ITEMS.flatMap(item => (item.to === '/pruefungen' ? [item, STAFF_REVIEW_ITEM, STAFF_HEFT_ITEM] : [item]))
+    ? NAV_ITEMS.flatMap(item => (item.to === '/pruefungen' ? [item, STAFF_REVIEW_ITEM, STAFF_HEFT_ITEM, STAFF_VOCAB_ITEM] : [item]))
     : [
         ...NAV_ITEMS.filter(item => !(noHans && item.external))
           .map(item => (item.external && user.subscription?.paid ? { ...item, href: '/abrir-hans' } : item)),
@@ -187,7 +191,7 @@ export default function AppSidebar() {
                 />
               )}
               <Icon size={18} strokeWidth={active ? 2.4 : 2} className="shrink-0" />
-              <span className={staffReview || badge === 'srs' ? 'flex-1' : undefined}>{label}</span>
+              <span className={staffReview || badge ? 'flex-1' : undefined}>{label}</span>
               {staffReview && pendingReviews > 0 && (
                 <span
                   className="shrink-0 min-w-[20px] h-5 px-1.5 rounded-full bg-warm text-warm-foreground text-[11px] font-bold flex items-center justify-center"
@@ -202,6 +206,14 @@ export default function AppSidebar() {
                   aria-label={`${srsCount} zur Wiederholung`}
                 >
                   {srsCount}
+                </span>
+              )}
+              {badge === 'vocab' && vocab.due > 0 && (
+                <span
+                  className="shrink-0 min-w-[20px] h-5 px-1.5 rounded-full bg-warm text-warm-foreground text-[11px] font-bold flex items-center justify-center"
+                  aria-label={`${vocab.due} palabras para repasar hoy`}
+                >
+                  {vocab.due > 99 ? '99+' : vocab.due}
                 </span>
               )}
             </Link>

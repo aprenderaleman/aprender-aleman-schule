@@ -1,6 +1,8 @@
 import React, { useState, useMemo, useCallback, useEffect } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
-import { ArrowLeft, RotateCcw, ChevronRight, Layers, Star, Clock, CheckCircle, XCircle, Brain } from 'lucide-react'
+import { ArrowLeft, RotateCcw, ChevronRight, Layers, Star, Clock, CheckCircle, XCircle, Brain, Volume2, BookMarked } from 'lucide-react'
+import { Link } from 'react-router-dom'
+import { speak, canSpeak } from '../utils/vocab'
 import { useAuth } from '../context/AuthContext'
 import { useProgress } from '../context/ProgressContext'
 import Navbar from '../components/Layout/Navbar'
@@ -23,6 +25,51 @@ function saveCardState(cardId, state) {
     stored[cardId] = state
     localStorage.setItem('flashcard_progress', JSON.stringify(stored))
   } catch {}
+  queueSync(cardId, state)
+}
+
+// ─── El avance se guarda también en la cuenta ────────────────────────
+// Antes vivía solo en este navegador y se perdía al cambiar de móvil.
+const API_URL = import.meta.env.VITE_API_URL || ''
+const OWNER_KEY = 'flashcard_progress_owner'
+const syncHeaders = () => ({ 'Content-Type': 'application/json', Authorization: `Bearer ${localStorage.getItem('auth_token')}` })
+let pendingSync = {}
+let syncTimer = null
+
+function flushSync() {
+  clearTimeout(syncTimer)
+  const cards = pendingSync
+  pendingSync = {}
+  if (!Object.keys(cards).length) return
+  fetch(`${API_URL}/api/flashcards/progress`, { method: 'PUT', headers: syncHeaders(), body: JSON.stringify({ cards }), keepalive: true })
+    .then(r => { if (!r.ok && r.status !== 404) pendingSync = { ...cards, ...pendingSync } })
+    .catch(() => { pendingSync = { ...cards, ...pendingSync } })
+}
+function queueSync(cardId, state) {
+  pendingSync[cardId] = state
+  clearTimeout(syncTimer)
+  syncTimer = setTimeout(flushSync, 1500)
+}
+
+/** Une el avance de este navegador con el de la cuenta. Devuelve true si cambió algo aquí. */
+async function syncFromServer(userId) {
+  try {
+    const r = await fetch(`${API_URL}/api/flashcards/progress`, { headers: syncHeaders() })
+    if (!r.ok) return false
+    const { cards } = await r.json()
+    const owner = localStorage.getItem(OWNER_KEY)
+    // Lo guardado aquí por otra cuenta no se mezcla con esta.
+    const local = owner && owner !== String(userId) ? {} : getAllProgress()
+    const merged = { ...cards }
+    const upload = {}
+    for (const [id, s] of Object.entries(local)) {
+      if (!cards[id] || (s.nextReview || 0) > (cards[id].nextReview || 0)) { merged[id] = s; upload[id] = s }
+    }
+    localStorage.setItem('flashcard_progress', JSON.stringify(merged))
+    localStorage.setItem(OWNER_KEY, String(userId))
+    if (Object.keys(upload).length) { pendingSync = { ...upload, ...pendingSync }; flushSync() }
+    return true
+  } catch { return false }
 }
 
 function getAllProgress() {
@@ -307,6 +354,16 @@ function FlashcardStudy({ topic, onBack }) {
                 <p className="text-3xl font-extrabold text-gray-800 dark:text-gray-100 text-center mb-4">
                   {currentCard.de}
                 </p>
+                {canSpeak() && (
+                  <button
+                    type="button"
+                    onClick={e => { e.stopPropagation(); speak(currentCard.de) }}
+                    aria-label={`${currentCard.de} anhören`}
+                    className="mb-4 w-11 h-11 grid place-items-center rounded-full bg-orange-100 dark:bg-orange-900/30 text-orange-600 dark:text-orange-300 hover:bg-orange-200"
+                  >
+                    <Volume2 size={20} />
+                  </button>
+                )}
                 <div className="flex items-center gap-2 text-gray-400 text-sm">
                   <Clock size={14} />
                   <span>{nextReviewText}</span>
@@ -396,6 +453,16 @@ export default function Flashcards() {
   const { user, toast } = useAuth()
   const [selectedTopic, setSelectedTopic] = useState(null)
   const level = user?.level || 'A1'
+  const [, setSynced] = useState(0)
+
+  // Trae el avance guardado en la cuenta (y sube el de este navegador la primera vez).
+  useEffect(() => {
+    if (!user?.id) return undefined
+    let alive = true
+    syncFromServer(user.id).then(changed => { if (alive && changed) setSynced(n => n + 1) })
+    window.addEventListener('pagehide', flushSync)
+    return () => { alive = false; window.removeEventListener('pagehide', flushSync); flushSync() }
+  }, [user?.id])
 
   // Global stats across ALL levels
   const progress = getAllProgress()
@@ -436,6 +503,9 @@ export default function Flashcards() {
                 <p className="text-gray-500 dark:text-gray-400 mt-1">
                   Vokabular mit verteilter Wiederholung — alle Niveaus
                 </p>
+                <Link to="/wortschatz" className="inline-flex items-center gap-2 mt-3 text-sm font-bold text-orange-600 dark:text-orange-400 hover:underline">
+                  <BookMarked size={16} /> Mein Wortschatz: las palabras que tú guardas
+                </Link>
               </div>
 
               {/* Stats row */}
