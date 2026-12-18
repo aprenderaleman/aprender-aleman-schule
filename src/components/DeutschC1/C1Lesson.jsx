@@ -33,7 +33,7 @@ function Pager({ prev, next, base }) {
       {prev ? (
         <Link to={`${base}/${prev.id}`} className="c1-prev">
           <span className="c1-dir">‹ Vorherige Lektion</span>
-          <span className="c1-lt">{pad(prev.id)} · {prev.titel}</span>
+          <span className="c1-lt">{prev.nr || pad(prev.id)} · {prev.titel}</span>
         </Link>
       ) : (
         <span className="c1-disabled c1-prev" aria-hidden="true">
@@ -44,7 +44,7 @@ function Pager({ prev, next, base }) {
       {next ? (
         <Link to={`${base}/${next.id}`} className="c1-next">
           <span className="c1-dir">Nächste Lektion ›</span>
-          <span className="c1-lt">{pad(next.id)} · {next.titel}</span>
+          <span className="c1-lt">{next.nr || pad(next.id)} · {next.titel}</span>
         </Link>
       ) : (
         <span className="c1-disabled c1-next" aria-hidden="true">
@@ -107,7 +107,7 @@ export default function C1Lesson({ lesson, kurs, heftState }) {
       ) : (
         <div className="c1-placeholder">
           <div className="c1-pk">Bloque {lesson.block} · {lesson.blockName}</div>
-          <h2>{pad(lesson.id)} — {lesson.titel}</h2>
+          <h2>{lesson.nr || pad(lesson.id)} — {lesson.titel}</h2>
           <p>
             Diese Lektion wird nach demselben Aufbau erstellt: Lernziele, Kernteil,
             Anwendung mit Lösung und Prüfungsbezug — durchgehend auf Deutsch.

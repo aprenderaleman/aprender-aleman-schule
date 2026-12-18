@@ -506,7 +506,7 @@ function Ausblick({ block, next, base }) {
         <p>{renderInline(block.text)}</p>
         {next && (
           <Link to={`${base}/${next.id}`} className="c1-ausblick-link">
-            Weiter zu {pad(next.id)} · {next.titel} ›
+            Weiter zu {next.nr || pad(next.id)} · {next.titel} ›
           </Link>
         )}
       </div>

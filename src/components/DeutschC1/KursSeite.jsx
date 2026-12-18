@@ -144,7 +144,7 @@ export default function KursSeite({ kurs, heftMode = false }) {
     if (!lesson) return
     document.title = heftMode
       ? `📝 ${lesson.titel} — ${kurs.name} · Aprender-Aleman.de`
-      : `${pad(lesson.id)} · ${lesson.titel} — ${kurs.name} · Aprender-Aleman.de`
+      : `${lesson.nr || pad(lesson.id)} · ${lesson.titel} — ${kurs.name} · Aprender-Aleman.de`
     return () => { document.title = 'Schule - Dein Online-Klassenraum' }
   }, [lesson, kurs.name, heftMode])
 
@@ -182,7 +182,7 @@ export default function KursSeite({ kurs, heftMode = false }) {
     body = (
       <div className={'c1-wrap' + (v2 ? ' c1-v2' : '')} data-block={v2 ? heftBlock : undefined}>
         {art?.hero && <img className="c1-hero c1-art--s" src={art.hero} alt="" />}
-        <div className="c1-spec"><span className="c1-mod">Übungsheft</span><span className="c1-sep">·</span><span>Lektion {pad(lessonId)}</span></div>
+        <div className="c1-spec"><span className="c1-mod">Übungsheft</span><span className="c1-sep">·</span><span>Lektion {index?.lessons?.find(l => l.id === lessonId)?.nr || pad(lessonId)}</span></div>
         <h1 className="c1-title">{lesson.titel}</h1>
         <p className="c1-lead">Übe hier, was du in der Lektion gelernt hast.{/A[12]/.test(kurs.name) && <> <span className="c1-gl">(Practica aquí lo que aprendiste en la lección.)</span></>}</p>
         <Link to={`${kurs.base}/${lessonId}`} className="c1-back" style={{ marginTop: 0 }}>‹ Zur Lektion</Link>
@@ -243,7 +243,7 @@ export default function KursSeite({ kurs, heftMode = false }) {
               ☰ Lektionen
             </button>
             <span className="c1-t-title">
-              {lesson ? `${pad(lessonId)} · ${lesson.titel}` : kurs.name}
+              {lesson ? `${index?.lessons?.find(l => l.id === lessonId)?.nr || pad(lessonId)} · ${lesson.titel}` : kurs.name}
             </span>
           </div>
 

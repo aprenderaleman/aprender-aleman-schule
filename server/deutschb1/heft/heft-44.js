@@ -1,0 +1,127 @@
+// Übungsheft B1 — Lektion 07b (id 44): Plusquamperfekt — die Vorvergangenheit
+export default {
+  lektion: 44,
+  titel: 'Übungsheft — Plusquamperfekt: die Vorvergangenheit',
+  teile: [
+    {
+      typ: 'grammatik',
+      titel: 'Grammatik',
+      anweisung: 'Wähle die richtige Form oder ergänze die Sätze im Plusquamperfekt.',
+      items: [
+        { typ: 'mc', frage: 'Als ich zum Bahnhof kam, ___ der Zug schon abgefahren.', optionen: ['hatte', 'war', 'ist'], loesung: 1 },
+        { typ: 'mc', frage: 'Ich konnte nicht bezahlen, weil ich mein Geld zu Hause vergessen ___.', optionen: ['hatte', 'war', 'habe'], loesung: 0 },
+        {
+          typ: 'luecke',
+          text: 'Nachdem wir {1} {2}, gingen wir spazieren. Die Kinder {3} schon vorher nach draußen gelaufen.',
+          bank: ['gegessen', 'hatten', 'waren', 'haben', 'essen'],
+          loesungen: { 1: 'gegessen', 2: 'hatten', 3: 'waren' },
+        },
+        {
+          typ: 'luecke',
+          text: 'Er war sehr müde, weil er die ganze Nacht nicht {1} {2}. Am Abend vorher {3} er erst um zwei Uhr nach Hause gekommen.',
+          bank: ['geschlafen', 'hatte', 'war', 'hat', 'schlief'],
+          loesungen: { 1: 'geschlafen', 2: 'hatte', 3: 'war' },
+        },
+        { typ: 'mc', frage: 'Nachdem sie in Berlin ___, suchte sie eine Wohnung.', optionen: ['angekommen hatte', 'angekommen war', 'ankam war'], loesung: 1 },
+        { typ: 'mc', frage: 'Was ist zuerst passiert? „Als wir ins Kino kamen, hatte der Film schon angefangen.“', optionen: ['Wir kamen ins Kino.', 'Der Film fing an.', 'Beides passierte gleichzeitig.'], loesung: 1 },
+        {
+          typ: 'zuordnen',
+          links: ['Ich habe gegessen.', 'Sie ist gefahren.', 'Wir haben gewartet.', 'Du bist aufgestanden.', 'Er hat vergessen.'],
+          rechts: ['Ich hatte gegessen.', 'Sie war gefahren.', 'Wir hatten gewartet.', 'Du warst aufgestanden.', 'Er hatte vergessen.'],
+          loesung: {
+            'Ich habe gegessen.': 'Ich hatte gegessen.',
+            'Sie ist gefahren.': 'Sie war gefahren.',
+            'Wir haben gewartet.': 'Wir hatten gewartet.',
+            'Du bist aufgestanden.': 'Du warst aufgestanden.',
+            'Er hat vergessen.': 'Er hatte vergessen.',
+          },
+        },
+        { typ: 'satzbau', woerter: ['hatte', 'Ich', 'vergessen', 'Schlüssel', 'den'], loesung: 'Ich hatte den Schlüssel vergessen.' },
+        { typ: 'satzbau', woerter: ['abgefahren', 'schon', 'Der', 'war', 'Bus'], loesung: 'Der Bus war schon abgefahren.' },
+        {
+          typ: 'korrektur',
+          optionen: ['Nachdem ich gegessen hatte, ging ich spazieren.', 'Nachdem ich hatte gegessen, ging ich spazieren.'],
+          loesung: 0,
+          warum: '*Nachdem* abre una subordinada: el auxiliar (**hatte / war**) va al final, **después** del participio.',
+        },
+        {
+          typ: 'korrektur',
+          optionen: ['Die Gäste hatten schon gegangen, als ich kam.', 'Die Gäste waren schon gegangen, als ich kam.'],
+          loesung: 1,
+          warum: '*Gehen* es un verbo de movimiento: forma el Perfekt y el Plusquamperfekt con **sein** → *waren gegangen*.',
+        },
+        {
+          typ: 'korrektur',
+          optionen: ['Nach dem Essen ging ich spazieren.', 'Nachdem essen ging ich spazieren.'],
+          loesung: 0,
+          warum: '*Nachdem* necesita una frase completa con sujeto y verbo. Para decirlo corto se usa **nach + Dativ**: *nach dem Essen*.',
+        },
+      ],
+    },
+    {
+      typ: 'lesen',
+      titel: 'Lesen',
+      anweisung: 'Lies den Blogbeitrag. Sind die Aussagen richtig oder falsch? Wähle bei Aufgabe 3 die richtige Antwort.',
+      textTitel: 'Blog „Unterwegs“ — Mein erster Tag in Wien',
+      text: 'Letzten Herbst fuhr ich zum ersten Mal nach Wien. Ich hatte die Reise schon im Juli gebucht und mich wochenlang darauf gefreut. Aber der erste Tag begann schlecht. Als ich am Flughafen ankam, merkte ich, dass ich meinen Koffer im Zug vergessen hatte. Zum Glück hatte ich mein Handy und meinen Pass in der Jackentasche. Ich rief sofort bei der Bahn an. Eine freundliche Frau sagte mir, dass ein Mitarbeiter den Koffer schon gefunden hatte. Nachdem ich ihn am Hauptbahnhof abgeholt hatte, fuhr ich endlich ins Hotel. Dort wartete meine Freundin Elif. Sie war schon am Vormittag angekommen und hatte für uns einen Tisch in einem Restaurant reserviert. Am Abend war der schlechte Start vergessen. — Paula, 28',
+      items: [
+        { typ: 'rf', aussage: 'Paula hatte die Reise erst kurz vor der Abfahrt gebucht.', loesung: false },
+        { typ: 'rf', aussage: 'Paula hatte ihren Koffer im Zug vergessen.', loesung: true },
+        { typ: 'mc', frage: 'Was passierte zuerst?', optionen: ['Paula fuhr ins Hotel.', 'Paula holte den Koffer am Hauptbahnhof ab.', 'Paula aß mit Elif im Restaurant.'], loesung: 1 },
+        { typ: 'rf', aussage: 'Elif war vor Paula im Hotel angekommen.', loesung: true },
+      ],
+    },
+    {
+      typ: 'hoeren',
+      titel: 'Hören',
+      anweisung: 'Hör das Gespräch zwischen Sophie und Daniel. Löse dann die vier Aufgaben.',
+      audio: {
+        transcript: 'Frau: Hallo Daniel! Du warst gestern nicht auf Annas Party. Was war los?\nMann: Hallo Sophie! Ach, das war ein schrecklicher Tag. Ich wollte um sieben Uhr losfahren, aber ich hatte den Autoschlüssel verloren.\nFrau: Oh nein! Hast du ihn gefunden?\nMann: Ja, aber erst nach einer Stunde. Er war in meiner Sporttasche. Ich hatte ihn am Vormittag nach dem Training dort hineingelegt.\nFrau: Und dann bist du nicht mehr gekommen?\nMann: Doch, ich bin losgefahren. Aber als ich ankam, waren die meisten Gäste schon gegangen. Anna hatte mir vorher geschrieben, dass die Party nur bis zehn Uhr dauert. Das hatte ich nicht gelesen.\nFrau: Wie schade! Hast du Anna wenigstens noch gesehen?\nMann: Ja, wir haben noch einen Tee getrunken. Und nachdem ich ihr alles erzählt hatte, hat sie nur gelacht.',
+      },
+      items: [
+        { typ: 'rf', aussage: 'Daniel hatte seinen Autoschlüssel verloren.', loesung: true },
+        {
+          typ: 'mc',
+          frage: 'Wo war der Schlüssel?',
+          optionen: ['Im Auto.', 'In der Sporttasche.', 'Bei Anna.'],
+          loesung: 1,
+        },
+        {
+          typ: 'mc',
+          frage: 'Was war schon passiert, als Daniel ankam?',
+          optionen: ['Die Party hatte noch nicht angefangen.', 'Die meisten Gäste waren schon gegangen.', 'Anna war schon ins Bett gegangen.'],
+          loesung: 1,
+        },
+        { typ: 'rf', aussage: 'Daniel hatte Annas Nachricht über das Ende der Party gelesen.', loesung: false },
+      ],
+    },
+    {
+      typ: 'schreiben',
+      variante: 'text',
+      titel: 'Schreiben',
+      anweisung: 'Schreib eine E-Mail mit mindestens 50 Wörtern. Denk an Anrede und Gruß.',
+      aufgabe: 'Du bist gestern zu spät zu einem Treffen mit deinem Freund Markus gekommen. Schreib ihm eine E-Mail und erkläre, was passiert war.',
+      punkte: [
+        'Entschuldige dich.',
+        'Erzähl: Was war vorher passiert? Benutze mindestens zwei Sätze im Plusquamperfekt.',
+        'Mach einen Vorschlag für ein neues Treffen.',
+      ],
+      minWoerter: 50,
+      beispielLoesung: 'Lieber Markus, es tut mir sehr leid, dass ich gestern so spät gekommen bin. Ich hatte am Abend vorher lange gearbeitet und meinen Wecker nicht gestellt. Als ich endlich an der Haltestelle war, war der Bus schon abgefahren. Nachdem ich zwanzig Minuten gewartet hatte, habe ich ein Taxi genommen. Hast du am Samstag Zeit? Dann lade ich dich zum Essen ein. Viele Grüße, Camila',
+    },
+    {
+      typ: 'sprechen',
+      titel: 'Sprechen',
+      anweisung: 'Erzähl von einem Tag, an dem etwas schiefging. Sprich ungefähr 60 Sekunden.',
+      aufgabe: 'Erzähl von einem schlechten Tag oder einer Reise mit Problemen. Sag auch, was vorher schon passiert war.',
+      punkte: [
+        'Wann und wo war das?',
+        'Was war vorher passiert? (hatte / war + Partizip II)',
+        'Wie ging die Geschichte zu Ende?',
+      ],
+      redemittel: ['Als ich ankam, war … schon …', 'Ich hatte … vergessen.', 'Nachdem ich … hatte, …', 'Vorher hatte ich …', 'Zum Glück …'],
+      maxSekunden: 60,
+      beispielLoesung: 'Letztes Jahr wollte ich mit meiner Schwester nach Barcelona fliegen. Wir hatten die Tickets schon im März gekauft. Am Tag der Reise sind wir zu spät aufgestanden, weil ich den Wecker nicht gestellt hatte. Als wir am Flughafen ankamen, war unser Flugzeug schon abgeflogen. Meine Schwester war sehr böse. Nachdem wir lange mit der Fluggesellschaft gesprochen hatten, bekamen wir Plätze für den nächsten Tag. Zum Glück hatten wir das Hotel noch nicht bezahlt. Am Ende war der Urlaub trotzdem sehr schön.',
+    },
+  ],
+}

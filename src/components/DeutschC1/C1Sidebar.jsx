@@ -55,7 +55,9 @@ export default function C1Sidebar({ kurs, blocks, lessons, activeId, onNavigate,
               {b.n === 'G' ? <b>📖 {b.name}</b> : <><b>Bloque {b.n}</b> · {b.name}</>}
             </div>
             {lessons
-              .filter(l => l.id >= b.range[0] && l.id <= b.range[1])
+              // Por bloque, no por rango de ids: una lección añadida después (p. ej.
+              // la 07b del B1, id 44) pertenece a su bloque aunque su id quede fuera.
+              .filter(l => (l.block != null ? String(l.block) === String(b.n) : l.id >= b.range[0] && l.id <= b.range[1]))
               .map(l => {
                 const active = l.id === activeId
                 return (
@@ -69,7 +71,7 @@ export default function C1Sidebar({ kurs, blocks, lessons, activeId, onNavigate,
                       'c1-link' + (active ? ' is-active' : '') + (l.ready ? ' is-ready' : '')
                     }
                   >
-                    <span className="c1-num">{l.id > 90 ? `G${l.id - 90}` : pad(l.id)}</span>
+                    <span className="c1-num">{l.id > 90 ? `G${l.id - 90}` : (l.nr || pad(l.id))}</span>
                     <span className="c1-lt">{l.titel}</span>
                     {heftState[l.id]?.completedAt && (
                       <span className="c1-heft-tick" title="Übungsheft erledigt" aria-label="Übungsheft erledigt">✓</span>

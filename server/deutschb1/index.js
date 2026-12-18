@@ -1,7 +1,7 @@
 // Deutsch B2 — capa de acceso al curso. Misma arquitectura que deutschc1:
 // el contenido vive en el servidor y solo sale por la API autenticada.
 
-import { B1_BLOCKS, B1_TITLES, B1_LESSON_COUNT, B1_GESCHICHTEN, blockOf } from './blocks.js'
+import { B1_BLOCKS, B1_LESSON_COUNT, B1_GESCHICHTEN, B1_ORDER, blockOf, extraOf, titelOf } from './blocks.js'
 import { CONTENT } from './content/index.js'
 import { hasHeft } from './heft/index.js'
 
@@ -10,12 +10,12 @@ export { B1_LESSON_COUNT }
 export function getCourseIndex() {
   return {
     blocks: [...B1_BLOCKS, { n: 'G', name: 'Geschichten', range: [91, 90 + B1_GESCHICHTEN.length] }],
-    lessons: B1_TITLES.map((titel, i) => {
-      const id = i + 1
+    lessons: B1_ORDER.map(id => {
       const b = blockOf(id)
       return {
         id,
-        titel,
+        titel: titelOf(id),
+        ...(extraOf(id) ? { nr: extraOf(id).nr } : {}),
         block: b ? b.n : null,
         blockName: b ? b.name : null,
         ready: Boolean(CONTENT[id]),
@@ -33,7 +33,9 @@ export function getCourseIndex() {
 
 export function getLesson(id) {
   const gi = B1_GESCHICHTEN.findIndex(g => g.id === id)
-  if (!Number.isInteger(id) || (gi === -1 && (id < 1 || id > B1_LESSON_COUNT))) return null
+  const pos = B1_ORDER.indexOf(id)
+  if (!Number.isInteger(id) || (gi === -1 && pos === -1)) return null
+  const ref = n => (n == null ? null : { id: n, titel: titelOf(n), ...(extraOf(n) ? { nr: extraOf(n).nr } : {}) })
 
   const b = gi === -1 ? blockOf(id) : null
   const base = gi !== -1
@@ -48,12 +50,13 @@ export function getLesson(id) {
       }
     : {
         id,
-        titel: B1_TITLES[id - 1],
+        titel: titelOf(id),
+        ...(extraOf(id) ? { nr: extraOf(id).nr } : {}),
         block: b ? b.n : null,
         blockName: b ? b.name : null,
         blockStart: b ? id === b.range[0] : false,
-        prev: id > 1 ? { id: id - 1, titel: B1_TITLES[id - 2] } : null,
-        next: id < B1_LESSON_COUNT ? { id: id + 1, titel: B1_TITLES[id] } : null,
+        prev: ref(B1_ORDER[pos - 1]),
+        next: ref(B1_ORDER[pos + 1]),
       }
 
   const full = CONTENT[id]

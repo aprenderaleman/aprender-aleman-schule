@@ -8,6 +8,7 @@ import lektion04 from './lektion-04.js'
 import lektion05 from './lektion-05.js'
 import lektion06 from './lektion-06.js'
 import lektion07 from './lektion-07.js'
+import lektion44 from './lektion-44.js'
 import lektion08 from './lektion-08.js'
 import lektion09 from './lektion-09.js'
 import lektion10 from './lektion-10.js'
@@ -94,6 +95,8 @@ export const CONTENT = {
   41: lektion41,
   42: lektion42,
   43: lektion43,
+  // Añadida tras cerrar el temario: se muestra entre la 07 y la 08 (ver blocks.js).
+  44: lektion44,
   // Geschichten — lectura graduada (91-95)
   91: lektion91,
   92: lektion92,

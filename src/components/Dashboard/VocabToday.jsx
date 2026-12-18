@@ -27,7 +27,7 @@ export default function VocabToday() {
           {v.total === 0
             ? 'Guarda las palabras de tus Cursos y repásalas 5 minutos al día.'
             : v.due > 0
-              ? `Unos ${minutes} minutos. Has repasado ${v.daysThisWeek} de los últimos 7 días.`
+              ? `${minutes === 1 ? 'Un minuto' : `Unos ${minutes} minutos`}. Has repasado ${v.daysThisWeek} de los últimos 7 días.`
               : `Hoy no te toca ninguna. ${v.learned} de ${v.total} aprendidas · ${v.daysThisWeek} de los últimos 7 días con repaso.`}
         </p>
       </div>

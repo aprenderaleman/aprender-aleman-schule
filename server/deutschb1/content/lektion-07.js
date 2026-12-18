@@ -198,7 +198,7 @@ export default {
     {
       type: 'ausblick',
       eyebrow: 'Ausblick',
-      text: 'Von der Zeit zurück in den Raum: *Ich **war** im Kino* — aber *ich gehe **ins** Kino*? Neun Präpositionen wechseln je nach Frage (**Wo?** oder **Wohin?**) zwischen Dativ und Akkusativ. Die **Wechselpräpositionen** sind das Thema der nächsten Lektion.',
+      text: 'Du kannst jetzt erzählen, was passiert ist. Aber was war __davor__ schon passiert? *Als ich zum Bahnhof kam, **war** der Zug schon **abgefahren**.* Diese Zeit heißt **Plusquamperfekt** — und du kennst schon alles, was du dafür brauchst: *hatte* und *war*. Das ist das Thema der nächsten Lektion.',
     },
   ],
 }

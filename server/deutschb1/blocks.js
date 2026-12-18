@@ -60,7 +60,32 @@ export const B1_TITLES = [
 
 export const B1_LESSON_COUNT = B1_TITLES.length
 
+// Lecciones añadidas después de cerrar el temario. Conservan un id propio
+// (el avance de los alumnos, los cuadernos y el vocabulario se guardan por
+// id, así que no se renumera nada) y se muestran detrás de la lección
+// `after`, con la etiqueta `nr`.
+export const B1_EXTRA = [
+  { id: 44, titel: 'Plusquamperfekt — die Vorvergangenheit', after: 7, nr: '07b' },
+]
+
+// Orden en que se muestran y se recorren las lecciones (prev / next).
+export const B1_ORDER = (() => {
+  const order = B1_TITLES.map((_, i) => i + 1)
+  for (const x of B1_EXTRA) order.splice(order.indexOf(x.after) + 1, 0, x.id)
+  return order
+})()
+
+export function extraOf(id) {
+  return B1_EXTRA.find(x => x.id === id) || null
+}
+
+export function titelOf(id) {
+  return extraOf(id)?.titel || B1_TITLES[id - 1] || null
+}
+
 export function blockOf(id) {
+  const x = extraOf(id)
+  if (x) return blockOf(x.after)
   return B1_BLOCKS.find(b => id >= b.range[0] && id <= b.range[1]) || null
 }
 

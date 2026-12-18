@@ -8,6 +8,7 @@ import heft04 from './heft-04.js'
 import heft05 from './heft-05.js'
 import heft06 from './heft-06.js'
 import heft07 from './heft-07.js'
+import heft44 from './heft-44.js'
 import heft08 from './heft-08.js'
 import heft09 from './heft-09.js'
 import heft10 from './heft-10.js'
@@ -89,6 +90,7 @@ export const HEFTE = {
   41: heft41,
   42: heft42,
   43: heft43,
+  44: heft44,
 }
 
 export function getHeft(id) { return HEFTE[id] || null }

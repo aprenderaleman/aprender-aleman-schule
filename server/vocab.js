@@ -262,7 +262,7 @@ export function setupVocab(app, {
       const word = clean(req.body?.word, 60)
       const sentence = clean(req.body?.sentence, 400)
       if (!WORD_RE.test(word) || word.split(' ').length > 4) return res.status(400).json({ error: 'Selecciona una sola palabra o una expresión corta.' })
-      const keyHash = crypto.createHash('sha256').update(`${word.toLowerCase()}|${sentence.toLowerCase()}`).digest('hex')
+      const keyHash = crypto.createHash('sha256').update(`v2|${word.toLowerCase()}|${sentence.toLowerCase()}`).digest('hex')
       const [hit] = await pool.query('SELECT payload FROM schule_vocab_lookup WHERE keyHash = ? LIMIT 1', [keyHash])
       if (hit.length) { try { return res.json({ ...JSON.parse(hit[0].payload), example: sentence || null, cached: true }) } catch { /* se vuelve a pedir */ } }
 
@@ -275,7 +275,7 @@ export function setupVocab(app, {
       }
       const system = `Eres un diccionario alemán-español para estudiantes hispanohablantes de alemán. Recibes una palabra o expresión alemana y la frase donde aparece. Responde SOLO con un objeto JSON, sin texto alrededor, con estas claves:
 "de": la forma de diccionario. Sustantivos con artículo (der/die/das) en singular. Verbos en infinitivo; si en la frase es un verbo separable, el infinitivo completo. Adjetivos sin declinar. Expresiones tal cual.
-"es": la traducción al español que corresponde a ESA frase, breve (máximo 6 palabras).
+"es": la traducción al español SOLO de esa palabra o expresión, en la forma de diccionario y con el sentido que tiene en la frase. Nunca traduzcas la frase entera. Sustantivos en singular y con artículo ("la autoridad"), verbos en infinitivo ("ir"). Máximo 5 palabras; si hay dos sentidos válidos, sepáralos con coma.
 "note": para sustantivos el plural ("Pl. die Häuser"); para verbos irregulares o con auxiliar sein, "Prät. ging · Perf. ist gegangen"; para verbos con preposición o caso fijo, eso ("+ Dativ", "warten auf + Akk."). Si no hay nada útil, cadena vacía.
 Si no es alemán o no tiene sentido, responde {"de":"","es":"","note":""}.`
       const text = await callAnthropicRaw(model, system,
